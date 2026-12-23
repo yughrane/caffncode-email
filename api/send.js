@@ -50,7 +50,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, error: 'No valid recipient email address provided' });
     }
 
-    const htmlContent = html || (text ? `<div style="white-space: pre-wrap; font-family: sans-serif;">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : '<div></div>');
+    const htmlContent = html || (text ? `<div style="font-family: sans-serif;">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>')}</div>` : '<div></div>');
     const textContent = text || (html ? html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '') : '');
     const senderName = displayName || (email.split('@')[0]);
 

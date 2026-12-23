@@ -318,6 +318,33 @@
     return doc.body.innerHTML;
   }
 
+  // Some mail apps, Outlook among them, drop the white-space style, which would run every line
+  // together. This writes the line breaks and extra spaces into the email itself.
+  const NO_TEXT = /^(TABLE|THEAD|TBODY|TFOOT|TR|COLGROUP|UL|OL|DL)$/;
+  function keepLineBreaks(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const texts = [];
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    texts.forEach((node) => {
+      let el = node.parentElement;
+      if (NO_TEXT.test(el.tagName)) return;
+      while (el && !el.style.whiteSpace && el.tagName !== 'PRE') el = el.parentElement;
+      const mode = el ? el.style.whiteSpace || 'pre' : '';
+      if (!/^(pre|break-spaces)/.test(mode)) return;
+      const parts = node.data.split(/\r\n|\r|\n/).map((line) => (mode === 'pre-line' ? line : line
+        .replace(/\t/g, '    ')
+        .replace(/^ | (?= )/g, '\u00a0')));
+      const out = doc.createDocumentFragment();
+      parts.forEach((part, i) => {
+        if (i) out.append(doc.createElement('br'));
+        if (part) out.append(part);
+      });
+      node.replaceWith(out);
+    });
+    return doc.body.innerHTML;
+  }
+
   // What the mail app keeps in this browser, apart from the signature, which is stored nowhere else.
   const PRIVATE_KEY = /^cm_(drafts|read|star)_/;
   function clearLocal() {
@@ -1590,7 +1617,7 @@
         cc: ccSnap,
         bcc: bccSnap,
         subject: subjSnap,
-        html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${releaseImages(htmlSnap)}</div>`,
+        html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${keepLineBreaks(releaseImages(htmlSnap))}</div>`,
         text: textSnap,
         attachments: filesSnap,
         inReplyTo: replySnap.inReplyTo || undefined,
@@ -1634,7 +1661,7 @@
       queueSend({
         to: replyTo,
         subject: subj,
-        html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${htmlBody}</div>`,
+        html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${keepLineBreaks(htmlBody)}</div>`,
         text: raw,
         inReplyTo: m.smtpMessageId || undefined,
         references: m.references || undefined,
