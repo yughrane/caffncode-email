@@ -145,6 +145,12 @@
   .cm-editor img[data-cm-src]{display:inline-block;min-width:24px;min-height:24px;border:1px dashed #c87941}
   .cm-avatar{width:34px;height:34px;flex-shrink:0;border:2px solid var(--cm-espresso);background:var(--cm-latte);display:flex;align-items:center;justify-content:center;
       font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:900;color:var(--cm-espresso);font-size:.9rem}
+  .cm-bounce-pill{display:inline-block;background:#8b1a1a;color:#fff;font-size:.5rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:1px 5px;margin-right:5px;vertical-align:middle}
+  .cm-deliv{border-bottom:1px dashed var(--cm-latte);padding:8px 14px;font-size:.64rem;line-height:1.6}
+  .cm-deliv ul{list-style:none;margin:0;padding:0}
+  .cm-deliv li{overflow-wrap:anywhere}
+  .cm-deliv .bad{color:#8b1a1a;font-weight:700}
+  .cm-deliv p{margin:4px 0 0;color:var(--cm-mocha)}
   .cm-meta-text{flex:1;min-width:0;font-size:.64rem;line-height:1.45}
   .cm-meta-text b{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:.84rem;font-weight:800}
   .cm-meta-text span{color:var(--cm-steam);word-break:break-all}
@@ -946,7 +952,7 @@
             </div>
             <div class="cm-item-body">
               <div class="cm-item-top"><span class="cm-from">${esc(who)}</span><span class="cm-date">${fmtDate(m.date)}</span></div>
-              <div class="cm-subj">${m.isLocalDraft ? '<span class="cm-draft-pill">Draft</span>' : ''}${m.hasAttachments ? '📎 ' : ''}${esc(m.subject || '(no subject)')}</div>
+              <div class="cm-subj">${m.isLocalDraft ? '<span class="cm-draft-pill">Draft</span>' : ''}${(m.deliveries || []).some((d) => d.status === 'bounced') ? '<span class="cm-bounce-pill">Not delivered</span>' : ''}${m.hasAttachments ? '📎 ' : ''}${esc(m.subject || '(no subject)')}</div>
               <div class="cm-snip">${esc(m.snippet || '')}</div>
             </div>
           </div>`;
@@ -1016,6 +1022,50 @@
         </head><body>${allowed ? body : body.replace(/<link\b[^>]*>/gi, '')}</body></html>`;
     }
 
+    const DELIVERY_LABELS = {
+      sent: '⏳ On its way',
+      delayed: '⏳ Delayed, still trying',
+      delivered: '✓ Delivered',
+      bounced: '✕ Not delivered',
+      complained: '⚠ Delivered, then marked as spam',
+    };
+
+    // Where each person's copy of a sent email got to. Empty for mail sent before this was recorded.
+    function deliveryHtml(m) {
+      if (!m.deliveries?.length) return '';
+      const has = (list, email) => (list || []).some((t) => (t.email || '').toLowerCase() === email);
+      const rows = m.deliveries.map((d) => {
+        const kind = has(m.to, d.email) ? 'To' : has(m.cc, d.email) ? 'Cc' : 'Bcc';
+        const bad = d.status === 'bounced';
+        return `<li>${kind}: ${esc(d.email)} · <span${bad ? ' class="bad"' : ''}>${DELIVERY_LABELS[d.status] || esc(d.status)}</span>${bad && d.detail ? `<br>${esc(d.detail)}` : ''}</li>`;
+      });
+      const note = m.deliveries.some((d) => d.status === 'delivered')
+        ? '<p>Delivered means their mail service accepted it. It can still be in their Junk folder.</p>' : '';
+      return `<ul>${rows.join('')}</ul>${note}`;
+    }
+
+    // Reports arrive a few seconds after sending, so a new email is checked again while it is open.
+    function followDelivery(m, tries = 4) {
+      const settled = m.deliveries?.length && m.deliveries.every((d) => d.status !== 'sent');
+      if (!m.deliveries || settled || !tries || Date.now() - m.date > 10 * 60 * 1000) return;
+      setTimeout(async () => {
+        if (st.current !== m || !root.isConnected) return;
+        try {
+          m.deliveries = (await api(`/api/message?id=${encodeURIComponent(m.id)}`)).message.deliveries || [];
+        } catch {
+          return;
+        }
+        st.threadMsgs.forEach((x) => { if (x.id === m.id) x.deliveries = m.deliveries; });
+        const box = root.querySelector(`[data-deliv-id="${cssEsc(m.id)}"]`);
+        if (st.current !== m || !box) return;
+        box.innerHTML = deliveryHtml(m);
+        box.hidden = !box.innerHTML;
+        const listed = st.msgs.find((x) => x.id === m.id);
+        if (listed) { listed.deliveries = m.deliveries; renderList(); }
+        followDelivery(m, tries - 1);
+      }, 5000);
+    }
+
     function renderThreadCards(messages, expandAll = false) {
       const container = $('thread-scroll');
       const pill = $('thread-pill');
@@ -1047,6 +1097,7 @@
               <div class="cm-meta-date">${esc(dateStr)}</div>
             </div>
             <div class="cm-tcard-body">
+              <div class="cm-deliv" data-deliv-id="${esc(m.id)}"${m.deliveries?.length ? '' : ' hidden'}>${deliveryHtml(m)}</div>
               <div class="cm-attach"${atts.length ? '' : ' hidden'}>
                 ${atts.map((a) => {
                   const isPreviewable = /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(a.filename || '') || /^(image\/|application\/pdf)/i.test(a.contentType || '');
@@ -1125,6 +1176,7 @@
         $('qr-body').placeholder = `Reply to ${m.from?.name || m.from?.email || 'sender'}… (⌘+Enter)`;
         syncReadingActionButtons();
         renderThreadCards(list, false);
+        followDelivery(m);
       } catch (err) {
         $('thread-scroll').innerHTML = `<div class="cm-state err">⚠ ${esc(err.message)}</div>`;
       }

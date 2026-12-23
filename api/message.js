@@ -1,4 +1,5 @@
 import { verifyUser, getLarkToken, setCors, errorStatus } from './_lark.js';
+import { getDeliveries } from './_deliveries.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://qjcnqslvoseyaabjjvkn.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_01TSfCXJMwGFVt2PxJQvSA_n8eL2zn7';
@@ -127,6 +128,7 @@ export default async function handler(req, res) {
               plainText: s.body_text || '',
               snippet: (s.body_text || '').slice(0, 140),
               attachments: [],
+              deliveries: (await getDeliveries([s.id], token))[s.id] || [],
             };
             return res.status(200).json({
               success: true,
