@@ -80,6 +80,8 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
   };
   app.compose = async (subject) => {
     await page.evaluate(() => window.app.compose({ to: ['x@example.com'] }));
+    // The window moves the cursor to the text just after opening. Typing before that lands in the wrong field.
+    await expect(app.el('c-editor')).toBeFocused();
     await app.el('c-subj').fill(subject);
     await app.el('c-editor').click();
     await page.keyboard.type('hello');
