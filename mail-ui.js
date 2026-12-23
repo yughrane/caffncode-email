@@ -5,7 +5,6 @@
 (function () {
   const ADMIN_API_BASE = 'https://admin.caffncode.com';
   const ASSET_UPLOAD = 'https://clipdrop-r2.yug-rane.workers.dev';
-  const ASSET_PUBLIC = 'https://assets.caffncode.com';
 
   const STYLES = `
   .cm{--cm-cream:var(--cream,#fdf6f0);--cm-espresso:var(--espresso,#2c1a0e);--cm-caramel:var(--caramel,#c87941);
@@ -1203,19 +1202,22 @@
         if (useR2) {
           toast(`Uploading ${file.name}…`, [], 15000);
           try {
-            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-            const key = `mail-attachments/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
-            const upRes = await fetch(`${ASSET_UPLOAD}/${key}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': file.type || 'application/octet-stream' },
+            const upRes = await fetch(`${ASSET_UPLOAD}/mail-attachments`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': file.type || 'application/octet-stream',
+                'X-File-Name': encodeURIComponent(file.name),
+                Authorization: `Bearer ${await getToken()}`,
+              },
               body: file,
             });
             if (!upRes.ok) throw new Error(`Upload failed (${upRes.status})`);
+            const { url } = await upRes.json();
             st.composeFiles.push({
               filename: file.name,
               size: file.size,
               contentType: file.type || 'application/octet-stream',
-              path: `${ASSET_PUBLIC}/${key}`,
+              path: url,
             });
             hideToast();
           } catch (upErr) {
