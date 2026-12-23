@@ -88,6 +88,8 @@ export default async function handler(req, res) {
       text: textContent,
       attachments: resendAttachments.length ? resendAttachments : undefined,
       headers: Object.keys(customHeaders).length ? customHeaders : undefined,
+      // Delivery reports are kept only for emails with this tag.
+      tags: [{ name: 'source', value: 'webmail' }],
     };
 
     const resendHeaders = {
