@@ -1,0 +1,111 @@
+import { test, expect } from '@playwright/test';
+
+Object.assign(process.env, { RESEND_API_KEY: 'test', LARK_APP_ID: 'test', LARK_APP_SECRET: 'test' });
+const load = async (name) => (await import(`../api/${name}.js`)).default;
+const [action, send, inbox, message, folders] = await Promise.all(['action', 'send', 'inbox', 'message', 'folders'].map(load));
+const { POST: resendWebhook } = await import('../api/resend-webhook.js');
+
+const SENT_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const json = (data, status = 200) => Response.json(data, { status });
+const realFetch = globalThis.fetch;
+let world;
+
+// Stands in for Supabase, Lark and Resend.
+async function fakeFetch(address, options = {}) {
+  const url = String(address);
+  const method = options.method || 'GET';
+  world.calls.push(`${method} ${url}`);
+  if (url.endsWith('/auth/v1/user')) return world.signedIn ? json({ id: 'user-1', email: 'me@caffncode.com' }) : json({}, 401);
+  if (url.includes('/profiles')) return json([{ id: 'user-1', mailbox: world.mailbox, display_name: 'Me' }]);
+  if (url.includes('/email_deliveries')) return world.statusDown ? json({}, 500) : json([{ email_id: SENT_ID, recipient: 'a@example.com', status: 'delivered', detail: null }]);
+  if (url.includes('/sent_emails') && method === 'DELETE') return json(world.deletedRows);
+  if (url.includes('/sent_emails')) return json([{ id: SENT_ID, subject: 's', created_at: '2027-01-01T00:00:00Z', to_recipients: ['a@example.com'], cc_recipients: [], body_text: 'b' }]);
+  if (url.includes('api.resend.com')) { world.mail = JSON.parse(options.body); return json({ id: SENT_ID }); }
+  if (url.includes('tenant_access_token')) return json({ code: 0, tenant_access_token: 't' });
+  if (url.includes('batch_')) return json({ code: world.larkCode, msg: 'nope' });
+  if (url.includes('larksuite')) return json({ code: 0, data: { items: [] } });
+  throw new Error(`Unexpected request: ${url}`);
+}
+
+async function call(handler, { method = 'GET', headers = { authorization: 'Bearer t' }, query = {}, body } = {}) {
+  let result;
+  const res = {
+    setHeader() {},
+    status(code) { this.code = code; return this; },
+    json(data) { result = { status: this.code, ...data }; return this; },
+    end() {},
+  };
+  await handler({ method, headers, query, body }, res);
+  return result;
+}
+
+test.beforeEach(() => {
+  world = { calls: [], signedIn: true, mailbox: 'me@caffncode.com', statusDown: false, deletedRows: [{ id: SENT_ID }], larkCode: 0, mail: null };
+  globalThis.fetch = fakeFetch;
+  console.error = console.warn = () => {};
+});
+test.afterEach(() => { globalThis.fetch = realFetch; });
+
+for (const [name, handler] of Object.entries({ folders, inbox, message, action, send })) {
+  test(`${name} refuses visitors and people without a mailbox`, async () => {
+    const request = { method: ['action', 'send'].includes(name) ? 'POST' : 'GET', query: { id: 'm' }, body: { action: 'delete', ids: ['m'], to: 'a@example.com', html: 'x' } };
+    world.signedIn = false;
+    expect((await call(handler, request)).status).toBe(401);
+    world.signedIn = true;
+    world.mailbox = null;
+    expect((await call(handler, request)).status).toBe(403);
+    expect(world.mail).toBeNull();
+    expect(world.calls.some((c) => c.includes('/user_mailboxes/'))).toBe(false);
+  });
+}
+
+test('mail is sent from your own mailbox and tagged for delivery reports', async () => {
+  const result = await call(send, { method: 'POST', body: { to: 'a@example.com', subject: 's', html: 'h', from: 'boss@caffncode.com' } });
+  expect(result.status).toBe(200);
+  expect(world.mail.from).toBe('Me <me@caffncode.com>');
+  expect(world.mail.tags).toEqual([{ name: 'source', value: 'webmail' }]);
+});
+
+test('plain text mail is escaped and keeps its lines', async () => {
+  await call(send, { method: 'POST', body: { to: 'a@example.com', text: 'one\ntwo & <three>' } });
+  expect(world.mail.html).toContain('one<br>two &amp; &lt;three&gt;');
+});
+
+test('a change Lark refuses is reported', async () => {
+  world.larkCode = 123;
+  for (const name of ['delete', 'archive', 'star', 'mark_read']) {
+    expect((await call(action, { method: 'POST', body: { action: name, ids: ['m'] } })).status, name).toBe(502);
+  }
+});
+
+test('deleting sent mail reports when nothing was deleted', async () => {
+  const request = { method: 'POST', body: { action: 'delete', ids: [SENT_ID] } };
+  expect((await call(action, request)).status).toBe(200);
+  world.deletedRows = [];
+  expect((await call(action, request)).status).toBe(502);
+});
+
+test('sent mail carries its delivery status, and opens without it', async () => {
+  const list = await call(inbox, { query: { folder: 'SENT' } });
+  expect(list.messages[0].deliveries).toEqual([{ email: 'a@example.com', status: 'delivered', detail: '' }]);
+  world.statusDown = true;
+  const opened = await call(message, { query: { id: SENT_ID } });
+  expect(opened.status).toBe(200);
+  expect(opened.message.deliveries).toEqual([]);
+});
+
+test('delivery reports reach the database unchanged', async () => {
+  const body = '{ "type": "email.sent",\n "x": "café" }';
+  let passedOn;
+  let answer = json(true);
+  globalThis.fetch = async (url, options) => { passedOn = JSON.parse(options.body); return answer; };
+  const report = () => resendWebhook(new Request('https://mail.test/api/resend-webhook', {
+    method: 'POST', body, headers: { 'svix-id': 'id', 'svix-timestamp': '1', 'svix-signature': 'v1,x' },
+  }));
+  expect((await report()).status).toBe(200);
+  expect(passedOn).toEqual({ p_payload: body, p_id: 'id', p_timestamp: '1', p_signature: 'v1,x' });
+  answer = json(false);
+  expect((await report()).status, 'bad signature').toBe(401);
+  answer = json({}, 500);
+  expect((await report()).status, 'asks Resend to try again').toBe(500);
+});
