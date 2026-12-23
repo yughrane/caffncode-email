@@ -13,6 +13,7 @@ function chunkArray(arr, size = 20) {
 async function larkBatchPost(email, larkToken, endpoint, basePayload, ids) {
   const larkIds = ids.filter(id => id && !UUID_RE.test(id));
   if (!larkIds.length) return;
+  let failure = '';
   for (const chunk of chunkArray(larkIds, 20)) {
     const larkRes = await fetch(`https://open.larksuite.com/open-apis/mail/v1/user_mailboxes/${encodeURIComponent(email)}/messages/${endpoint}`, {
       method: 'POST',
@@ -27,8 +28,14 @@ async function larkBatchPost(email, larkToken, endpoint, basePayload, ids) {
     let data = {};
     try { data = text ? JSON.parse(text) : {}; } catch { data = { msg: text }; }
     if (!larkRes.ok || (data.code !== undefined && data.code !== 0)) {
-      console.warn(`Lark ${endpoint} warning:`, data.msg || larkRes.status);
+      console.warn(`Lark ${endpoint} failed:`, data.msg || larkRes.status);
+      failure = data.msg || `error ${larkRes.status}`;
     }
+  }
+  if (failure) {
+    const err = new Error(`Lark refused the change: ${failure}`);
+    err.status = 502;
+    throw err;
   }
 }
 
@@ -62,14 +69,17 @@ export default async function handler(req, res) {
     // ── 1. DELETE / TRASH ──
     if (action === 'delete') {
       const uuidIds = ids.filter(id => UUID_RE.test(id));
-      for (const uid of uuidIds) {
-        try {
-          await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?id=eq.${encodeURIComponent(uid)}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-          });
-        } catch (dbErr) {
-          console.warn('Could not remove from sent_emails:', dbErr.message);
+      if (uuidIds.length) {
+        // Saved copies of sent mail live in Supabase and have no Trash, so this is permanent.
+        const dRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?id=in.(${uuidIds.join(',')})&select=id`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY, Prefer: 'return=representation' },
+        });
+        const removed = dRes.ok ? await dRes.json() : [];
+        if (removed.length < uuidIds.length) {
+          const err = new Error('Could not delete the saved copy of this sent email');
+          err.status = 502;
+          throw err;
         }
       }
       await larkBatchPost(email, larkToken, 'batch_trash', {}, ids);
@@ -101,6 +111,9 @@ export default async function handler(req, res) {
     }
 
     // ── 5. MOVE FOLDER (ARCHIVE / RESTORE TO INBOX / SPAM) ──
+    if (['archive', 'move_inbox', 'spam'].includes(action) && ids.some(id => UUID_RE.test(id))) {
+      return res.status(400).json({ success: false, error: 'Saved copies of sent mail cannot be moved to another folder' });
+    }
     if (action === 'archive') {
       await larkBatchPost(email, larkToken, 'batch_modify', { add_folder: 'ARCHIVED' }, ids);
       return res.status(200).json({ success: true, action, count: ids.length });

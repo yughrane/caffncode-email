@@ -346,6 +346,7 @@
       undoTimer: null,
       undoCountdown: null,
       pendingSend: null,
+      sending: 0,
       lastGKeyAt: 0,
     };
 
@@ -1305,13 +1306,14 @@
         html,
         plain,
         replyMeta: { ...st.composeReplyMeta },
+        fileNames: st.composeFiles.map((f) => f.filename),
         updatedAt: Date.now(),
       };
       const idx = st.drafts.findIndex((d) => d.id === st.activeDraftId);
       if (idx >= 0) st.drafts[idx] = entry;
       else st.drafts.unshift(entry);
       saveDraftsStore();
-      $('draft-stat').textContent = 'Draft saved ✓';
+      $('draft-stat').textContent = st.composeFiles.length ? 'Draft saved ✓ (without attachments)' : 'Draft saved ✓';
       if (st.folder === 'DRAFT') renderList();
     }
 
@@ -1378,6 +1380,10 @@
         references: d.replyMeta?.references || '',
         draftId: d.id,
       });
+      if (d.fileNames?.length) {
+        $('c-err').textContent = `⚠ Drafts don't keep attachments. Add again: ${d.fileNames.join(', ')}`;
+        $('c-err').hidden = false;
+      }
     }
 
     function closeCompose(saveDraft = true) {
@@ -1403,7 +1409,7 @@
       return `<br><blockquote style="border-left:3px solid #e8c9a0;margin:10px 0;padding-left:12px;color:#555"><div style="font-size:12px;color:#888;margin-bottom:6px">On ${esc(when)}, ${who} wrote:</div>${body}</blockquote>`;
     }
 
-    function queueSend(payload, restoreSnapshot) {
+    function queueSend(payload, restoreSnapshot, draftId = null) {
       if (!payload.idempotencyKey) {
         payload.idempotencyKey = 'send_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
       }
@@ -1414,7 +1420,7 @@
         clearInterval(st.undoCountdown);
         clearTimeout(st.undoTimer);
         st.pendingSend = null;
-        executeSendNow(prev.payload, prev.restoreSnapshot);
+        executeSendNow(prev);
       }
 
       let secsLeft = 5;
@@ -1440,13 +1446,13 @@
               clearTimeout(st.undoTimer);
               const cur = st.pendingSend;
               st.pendingSend = null;
-              if (cur) executeSendNow(cur.payload, cur.restoreSnapshot);
+              if (cur) executeSendNow(cur);
             },
           },
         ], 0);
       };
 
-      st.pendingSend = { payload, restoreSnapshot };
+      st.pendingSend = { payload, restoreSnapshot, draftId };
       renderUndoToast();
       st.undoCountdown = setInterval(() => {
         secsLeft -= 1;
@@ -1456,12 +1462,13 @@
         clearInterval(st.undoCountdown);
         const cur = st.pendingSend;
         st.pendingSend = null;
-        if (cur) executeSendNow(cur.payload, cur.restoreSnapshot);
+        if (cur) executeSendNow(cur);
       }, 5000);
     }
 
-    async function executeSendNow(payload, restoreSnapshot) {
+    async function executeSendNow({ payload, restoreSnapshot, draftId }) {
       toast('Sending…', [], 25000);
+      st.sending += 1;
       try {
         try {
           await api('/api/send', {
@@ -1480,6 +1487,7 @@
           });
         }
         toast('✓ Message sent');
+        removeDraftById(draftId);
         loadFolders();
         if (st.folder === 'SENT' || st.folder === 'INBOX') loadMessages(false, true);
       } catch (err) {
@@ -1489,6 +1497,8 @@
           $('c-err').hidden = false;
         }
         toast('⚠ Send failed: ' + err.message, [], 5500);
+      } finally {
+        st.sending -= 1;
       }
     }
 
@@ -1512,9 +1522,10 @@
       const textSnap = $('c-editor').innerText;
       const filesSnap = [...st.composeFiles];
       const replySnap = { ...st.composeReplyMeta };
-      const draftIdSnap = st.activeDraftId;
 
-      if (draftIdSnap) removeDraftById(draftIdSnap);
+      // The draft stays until the mail is really sent, so closing the tab can't lose it.
+      persistActiveDraft();
+      const draftIdSnap = st.activeDraftId;
       closeCompose(false);
 
       const payload = {
@@ -1540,8 +1551,9 @@
           files: filesSnap,
           inReplyTo: replySnap.inReplyTo,
           references: replySnap.references,
+          draftId: draftIdSnap,
         });
-      });
+      }, draftIdSnap);
     }
 
     function sendQuickReply() {
@@ -1552,8 +1564,8 @@
         $('qr-body').focus();
         return;
       }
-      const replyTarget = m.replyTo || m.from?.email || '';
-      if (!replyTarget) {
+      const replyTo = replyRecipients(m);
+      if (!replyTo.length) {
         toast('⚠ No reply address on this message');
         return;
       }
@@ -1563,7 +1575,7 @@
       $('qr-body').value = '';
 
       queueSend({
-        to: [replyTarget],
+        to: replyTo,
         subject: subj,
         html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${htmlBody}</div>`,
         text: raw,
@@ -1579,6 +1591,7 @@
     async function performAction(action, ids, toastLabel, removeFromCurrentFolder = false) {
       if (!ids.length) return;
       const idSet = new Set(ids);
+      const before = { readIds: new Set(st.readIds), starredIds: new Set(st.starredIds) };
 
       // Optimistic local state updates
       if (action === 'mark_read' || action === 'mark_all_read') {
@@ -1615,13 +1628,28 @@
         });
         loadFolders();
       } catch (err) {
-        toast('⚠ ' + err.message);
+        // Put the list back to what the server has
+        st.readIds = before.readIds;
+        st.starredIds = before.starredIds;
+        saveReadIds();
+        saveStarredIds();
+        toast('⚠ ' + err.message, [], 5500);
+        loadFolders();
+        loadMessages(false, true);
       }
+    }
+
+    // Saved copies of sent mail (UUID ids) have no Trash, so ask before deleting them
+    const isSavedCopy = (id) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
+    async function deleteMessages(ids) {
+      const saved = ids.filter(isSavedCopy).length;
+      if (saved && !confirm(`Delete ${saved} sent email${saved > 1 ? 's' : ''} for good? There is no Trash for sent mail.`)) return;
+      await performAction('delete', ids, saved ? '🗑 Deleted' : '🗑 Moved to Trash', true);
     }
 
     async function delCurrent() {
       if (!st.current) return;
-      await performAction('delete', [st.current.id], 'Moved to Trash', true);
+      await deleteMessages([st.current.id]);
     }
 
     async function moveCurrent() {
@@ -1760,12 +1788,22 @@
     });
 
     // ── Reply / Reply All / Forward Builders ──
+    function replyRecipients(m) {
+      const mine = (st.mailbox || '').toLowerCase();
+      if ((m.from?.email || '').toLowerCase() === mine) {
+        // A reply to mail I sent goes on to the people I sent it to
+        const others = (m.to || []).map((t) => t.email).filter((em) => em && em.toLowerCase() !== mine);
+        if (others.length) return others;
+      }
+      const target = m.replyTo || m.from?.email || '';
+      return target ? [target] : [];
+    }
+
     function triggerReply(replyAll = false) {
       const m = st.current;
       if (!m) return;
       const myMail = (st.mailbox || '').toLowerCase();
-      const primaryTo = m.replyTo || m.from?.email || '';
-      const toArr = primaryTo ? [primaryTo] : [];
+      const toArr = replyRecipients(m);
       let ccArr = [];
       if (replyAll) {
         const extras = [...(m.to || []), ...(m.cc || [])]
@@ -1927,7 +1965,7 @@
           performAction(toInbox ? 'move_inbox' : 'archive', [...st.selected], toInbox ? '✓ Moved to Inbox' : '📦 Archived', true);
           break;
         }
-        case 'bulk-delete': performAction('delete', [...st.selected], '🗑 Moved to Trash', true); break;
+        case 'bulk-delete': deleteMessages([...st.selected]); break;
         case 'bulk-clear': st.selected.clear(); renderList(); break;
       }
     });
@@ -1995,6 +2033,14 @@
     };
     document.addEventListener('keydown', onKey);
 
+    // Closing the tab during the Undo wait or the send would stop the mail from going out
+    const onBeforeUnload = (e) => {
+      if (!st.pendingSend && !st.sending) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+
     // ── Live 30s Background Poll ──
     const pollId = setInterval(async () => {
       if (document.visibilityState !== 'visible' || root.offsetParent === null) return;
@@ -2025,6 +2071,7 @@
         clearInterval(st.undoCountdown);
         clearTimeout(st.undoTimer);
         document.removeEventListener('keydown', onKey);
+        window.removeEventListener('beforeunload', onBeforeUnload);
         root.innerHTML = '';
       },
     };
