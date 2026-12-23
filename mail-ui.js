@@ -6,6 +6,15 @@
   const ADMIN_API_BASE = 'https://admin.caffncode.com';
   const ASSET_UPLOAD = 'https://clipdrop-r2.yug-rane.workers.dev';
 
+  // Quoted mail is written by strangers, so it is cleaned with DOMPurify before it
+  // goes into the compose editor, which lives in the page itself (not in a sandbox).
+  // Loaded from the same host as this file, so it also works inside admin.caffncode.com.
+  if (!window.DOMPurify && document.currentScript?.src) {
+    const s = document.createElement('script');
+    s.src = new URL('/vendor/purify.min.js', document.currentScript.src).href;
+    document.head.appendChild(s);
+  }
+
   const STYLES = `
   .cm{--cm-cream:var(--cream,#fdf6f0);--cm-espresso:var(--espresso,#2c1a0e);--cm-caramel:var(--caramel,#c87941);
       --cm-latte:var(--latte,#e8c9a0);--cm-foam:var(--foam,#f5ede3);--cm-steam:var(--steam,#9c8272);--cm-mocha:var(--mocha,#6b3d1e);
@@ -197,7 +206,7 @@
   .cm-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:5px 7px;background:var(--cm-foam);border-bottom:1.5px solid var(--cm-espresso)}
   .cm-tbtn{border:1.5px solid transparent;background:transparent;color:var(--cm-espresso);padding:3px 7px;font-size:.68rem;font-weight:700;cursor:pointer;min-width:26px}
   .cm-tbtn:hover{border-color:var(--cm-espresso);background:var(--cm-cream)}
-  .cm-editor{min-height:175px;max-height:310px;overflow-y:auto;padding:10px 12px;font-size:.8rem;line-height:1.6;outline:none;color:#1a1a1a}
+  .cm-editor{contain:paint;min-height:175px;max-height:310px;overflow-y:auto;padding:10px 12px;font-size:.8rem;line-height:1.6;outline:none;color:#1a1a1a}
   .cm-editor blockquote{border-left:3px solid var(--cm-latte);margin:.5rem 0;padding-left:10px;color:#555}
   .cm-editor pre,.cm-editor code{background:#f5ede3;padding:2px 5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.75rem}
   .cm-c-atts{display:flex;flex-wrap:wrap;gap:6px}
@@ -260,6 +269,20 @@
   const esc = (s) => String(s ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  function cleanHtml(html) {
+    if (window.DOMPurify?.isSupported) {
+      return window.DOMPurify.sanitize(String(html ?? ''), {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'dialog'],
+        FORBID_ATTR: ['id', 'name', 'class'],
+      });
+    }
+    // The cleaner did not load: keep the text and drop the formatting rather than trust it.
+    const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+    doc.querySelectorAll('script,style').forEach((el) => el.remove());
+    return `<div style="white-space:pre-wrap">${esc(doc.body.textContent)}</div>`;
+  }
 
   const cssEsc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
 
@@ -1331,7 +1354,7 @@
       $('c-subj').value = subject;
 
       const sigHtml = draftId ? '' : buildSignatureHtml();
-      $('c-editor').innerHTML = html || (`<div><br></div>${sigHtml}${quoteHtml}`);
+      $('c-editor').innerHTML = html ? cleanHtml(html) : `<div><br></div>${sigHtml}${quoteHtml ? cleanHtml(quoteHtml) : ''}`;
       renderComposeFiles();
       $('c-err').hidden = true;
       $('draft-stat').textContent = draftId ? 'Restored draft' : '';
@@ -1375,7 +1398,7 @@
 
     function quoteHtmlBlock(m) {
       const when = m.date ? new Date(m.date).toLocaleString() : '';
-      const who = m.from?.name ? `${m.from.name} &lt;${esc(m.from.email)}&gt;` : esc(m.from?.email || '');
+      const who = m.from?.name ? `${esc(m.from.name)} &lt;${esc(m.from.email)}&gt;` : esc(m.from?.email || '');
       const body = m.html && m.html.trim() ? m.html : `<pre style="white-space:pre-wrap">${esc(m.plainText || '')}</pre>`;
       return `<br><blockquote style="border-left:3px solid #e8c9a0;margin:10px 0;padding-left:12px;color:#555"><div style="font-size:12px;color:#888;margin-bottom:6px">On ${esc(when)}, ${who} wrote:</div>${body}</blockquote>`;
     }
