@@ -7,6 +7,38 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_01TSf
 // How much of each mail's text goes to the browser for its search box to look through
 const SEARCH_TEXT = 4000;
 
+async function readSentMail(userId, token) {
+  try {
+    const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?user_id=eq.${userId}&select=id,subject,from_name,from_email,to_recipients,cc_recipients,created_at,body_text&order=created_at.desc&limit=200`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY }
+    });
+    if (!sRes.ok) return [];
+    const rows = (await sRes.json()) || [];
+    const deliveries = await getDeliveries(rows.map(s => s.id), token);
+    const people = (list) => (list || []).map(r => typeof r === 'string' ? { name: '', email: r } : r);
+    return rows.map(s => ({
+      id: s.id,
+      threadId: s.id,
+      subject: s.subject || '(no subject)',
+      from: { name: s.from_name || '', email: s.from_email || '' },
+      to: people(s.to_recipients),
+      cc: people(s.cc_recipients),
+      date: new Date(s.created_at).getTime(),
+      unread: false,
+      starred: false,
+      labels: ['SENT'],
+      snippet: (s.body_text || '').slice(0, 140),
+      text: (s.body_text || '').slice(0, SEARCH_TEXT),
+      hasAttachments: false,
+      attachmentCount: 0,
+      deliveries: deliveries[s.id] || [],
+    }));
+  } catch (err) {
+    console.warn('Could not fetch sent_emails from DB:', err);
+    return [];
+  }
+}
+
 export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -20,38 +52,8 @@ export default async function handler(req, res) {
     const pageSize = Math.min(Math.max(parseInt(req.query.page_size || '20', 10), 1), 20);
     const pageToken = req.query.page_token || '';
 
-    // If viewing SENT folder (and not filtering unread), include sent emails from Supabase
-    let sentDbMessages = [];
-    if (folder === 'SENT' && !pageToken && !onlyUnread) {
-      try {
-        const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?user_id=eq.${user.id}&select=id,subject,from_name,from_email,to_recipients,cc_recipients,created_at,body_text&order=created_at.desc&limit=200`, {
-          headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY }
-        });
-        if (sRes.ok) {
-          const rows = await sRes.json();
-          const deliveries = await getDeliveries((rows || []).map(s => s.id), token);
-          sentDbMessages = (rows || []).map(s => ({
-            id: s.id,
-            threadId: s.id,
-            subject: s.subject || '(no subject)',
-            from: { name: s.from_name || '', email: s.from_email || '' },
-            to: (s.to_recipients || []).map(r => typeof r === 'string' ? { name: '', email: r } : r),
-            cc: (s.cc_recipients || []).map(r => typeof r === 'string' ? { name: '', email: r } : r),
-            date: new Date(s.created_at).getTime(),
-            unread: false,
-            starred: false,
-            labels: ['SENT'],
-            snippet: (s.body_text || '').slice(0, 140),
-            text: (s.body_text || '').slice(0, SEARCH_TEXT),
-            hasAttachments: false,
-            attachmentCount: 0,
-            deliveries: deliveries[s.id] || [],
-          }));
-        }
-      } catch (err) {
-        console.warn('Could not fetch sent_emails from DB:', err);
-      }
-    }
+    // Sent mail is also saved in Supabase. It is read while Lark is being asked.
+    const savedSent = folder === 'SENT' && !pageToken && !onlyUnread ? readSentMail(user.id, token) : [];
 
     const larkToken = await getLarkToken();
 
@@ -73,6 +75,7 @@ export default async function handler(req, res) {
     });
 
     const listData = await listRes.json();
+    const sentDbMessages = await savedSent;
     if (listData.code !== 0) {
       if (sentDbMessages.length > 0) {
         return res.status(200).json({

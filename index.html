@@ -6,7 +6,7 @@
   <title>Mail · CaffnCode</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📬%3C/text%3E%3C/svg%3E"/>
   <link rel="stylesheet" href="/fonts/fonts.css"/>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/vendor/supabase-2.121.0.js"></script>
   <script src="/mail-ui.js"></script>
   <style>
     *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -271,12 +271,8 @@
   async function showApp(session) {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('mail-app').style.display = 'block';
-    let name = session.user.email;
-    try {
-      const { data } = await sb.from('profiles').select('display_name,username').eq('id', session.user.id).maybeSingle();
-      name = data?.display_name || data?.username || name;
-    } catch {}
-    document.getElementById('nav-username').textContent = name;
+    document.getElementById('nav-username').textContent = session.user.email;
+    showName(session.user.id); // the mail does not wait for it
     if (!mailApp) {
       mailApp = CaffnMail.mount(document.getElementById('mail-root'), {
         apiBase: '',
@@ -287,6 +283,14 @@
         },
       });
     }
+  }
+
+  async function showName(userId) {
+    try {
+      const { data } = await sb.from('profiles').select('display_name,username').eq('id', userId).maybeSingle();
+      const name = data?.display_name || data?.username;
+      if (name) document.getElementById('nav-username').textContent = name;
+    } catch {}
   }
 
   async function login(e) {
@@ -321,7 +325,7 @@
     showLogin();
   }
 
-  window.addEventListener('load', async () => {
+  window.addEventListener('DOMContentLoaded', async () => {
     // Check if session was passed via URL hash (seamless SSO from admin portal)
     if (window.location.hash) {
       const hash = window.location.hash.replace(/^#/, '');

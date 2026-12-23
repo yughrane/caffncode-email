@@ -275,3 +275,93 @@ test.describe('search', () => {
     await expect(app.items).toHaveCount(1);
   });
 });
+
+test.describe('waiting less', () => {
+  const held = () => { let release; const wait = new Promise((done) => { release = done; }); return { wait, release }; };
+
+  test('a folder you already saw shows at once and then updates', async ({ page }) => {
+    const app = await openWebmail(page, { sentFolder: [sentMail()] });
+    await app.folder('SENT');
+    await expect(app.items).toContainText('client@example.com');
+    const gate = held();
+    app.onInbox = () => gate.wait;
+    await app.folder('INBOX');
+    await expect(app.items).toContainText('Friend');
+    app.inbox.unshift(mail({ id: 'm2', subject: 'New one' }));
+    gate.release();
+    await expect(app.items).toHaveCount(2);
+  });
+
+  test('leaving a folder before it loads does not mix up the lists', async ({ page }) => {
+    const app = await openWebmail(page, { sentFolder: [sentMail()] });
+    const gate = held();
+    app.onInbox = () => gate.wait;
+    await app.folder('SENT');
+    await app.folder('ARCHIVED');
+    await app.folder('SENT');
+    await expect(app.items).toHaveCount(0);
+    gate.release();
+    await expect(app.items).toContainText('client@example.com');
+  });
+
+  test('deleted mail does not come back from the kept list', async ({ page }) => {
+    const app = await openWebmail(page, { sentFolder: [sentMail()] });
+    await app.folder('SENT');
+    await expect(app.items).toContainText('client@example.com');
+    page.once('dialog', (d) => d.accept());
+    await page.locator(`[data-chk-id="${SENT_ID}"]`).click();
+    app.sentFolder.length = 0;
+    await app.act('bulk-delete');
+    await app.folder('INBOX');
+    await expect(app.items).toContainText('Friend');
+    app.onInbox = () => new Promise(() => {});
+    await app.folder('SENT');
+    await expect(app.items).toHaveCount(0);
+  });
+
+  test('the text shows while a message loads, and replies wait for the message', async ({ page }) => {
+    const app = await openWebmail(page, {
+      inbox: [mail({ text: 'early <b>text</b>' }), mail({ id: 'm2', subject: 'Second', from: { name: 'Other', email: 'other@example.com' } })],
+    });
+    await page.locator('[data-id="m2"]').click();
+    await expect(page.locator('.cm-tcard')).toHaveCount(1);
+    const gate = held();
+    app.onMessage = (id) => (id === 'm1' ? gate.wait : null);
+    await page.locator('[data-id="m1"]').click();
+    await expect(page.locator('.cm-early')).toHaveText('early <b>text</b>');
+    await app.act('reply');
+    await expect(app.el('modal')).toBeHidden();
+
+    // The slow answer for the first message must not replace the second
+    await page.locator('[data-id="m2"]').click();
+    await expect(page.locator('.cm-tcard')).toHaveCount(1);
+    gate.release();
+    await page.waitForTimeout(300);
+    await expect(app.el('subj')).toHaveText('Second');
+    expect(app.errors).toEqual([]);
+  });
+
+  test('a message opened before shows at once', async ({ page }) => {
+    const app = await openWebmail(page, { inbox: [mail(), mail({ id: 'm2', subject: 'Second' })] });
+    await page.locator('[data-id="m1"]').click();
+    await expect(page.locator('.cm-tcard')).toHaveCount(1);
+    await page.locator('[data-id="m2"]').click();
+    await expect(app.el('subj')).toHaveText('Second');
+    await expect(page.locator('.cm-tcard')).toHaveCount(1);
+    app.onMessage = () => new Promise(() => {});
+    await page.locator('[data-id="m1"]').click();
+    await expect(page.locator('[data-tcard-id="m1"]')).toBeVisible();
+  });
+
+  test('the inbox does not wait for the folder counts, and read marks still apply', async ({ page }) => {
+    const app = await openWebmail(page);
+    await page.locator('[data-id="m1"]').click();
+    await expect(page.locator('.cm-tcard')).toHaveCount(1);
+    const gate = held();
+    app.onFolders = () => gate.wait;
+    await app.start();
+    await expect(app.items).toHaveClass(/unread/);
+    gate.release();
+    await expect(app.items).not.toHaveClass(/unread/);
+  });
+});
