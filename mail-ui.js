@@ -408,6 +408,8 @@
       folder: 'INBOX',
       filter: 'all', // 'all' | 'unread' | 'files' | 'starred'
       search: '',
+      searchingOlder: false,
+      listId: 0, // goes up when the list starts again, so late answers for the old list are dropped
       msgs: [],
       selected: new Set(),
       pageToken: '',
@@ -897,9 +899,10 @@
           const hay = [
             m.subject,
             m.snippet,
+            m.text,
             m.from?.name,
             m.from?.email,
-            ...(m.to || []).map((t) => `${t.name || ''} ${t.email || ''}`),
+            ...[...(m.to || []), ...(m.cc || [])].map((t) => `${t.name || ''} ${t.email || ''}`),
           ].join(' ').toLowerCase();
           return hay.includes(q);
         });
@@ -925,14 +928,21 @@
 
     function renderList() {
       const visible = getVisibleMessages();
-      $('count').textContent = visible.length + (st.hasMore && !st.search && st.filter === 'all' ? '+' : '');
+      $('count').textContent = visible.length + (st.hasMore ? '+' : '');
       updateBulkBar();
+      const more = !st.hasMore ? ''
+        : st.searchingOlder ? '<div class="cm-state">Searching older mail…</div>'
+        : `<button class="cm-more" data-act="more">${st.search.trim() ? 'Search older mail' : 'Load more'}</button>`;
 
+      if (!visible.length && st.hasMore && st.searchingOlder) {
+        $('items').innerHTML = more;
+        return;
+      }
       if (!visible.length) {
         const emptyMsg = st.search || st.filter !== 'all'
           ? 'No messages match your filter.'
           : 'Nothing here. Enjoy your coffee ☕';
-        $('items').innerHTML = `<div class="cm-state">${esc(emptyMsg)}</div>`;
+        $('items').innerHTML = `<div class="cm-state">${esc(emptyMsg)}</div>` + more;
         return;
       }
 
@@ -956,10 +966,14 @@
               <div class="cm-snip">${esc(m.snippet || '')}</div>
             </div>
           </div>`;
-      }).join('') + (st.hasMore && !st.search && st.filter === 'all' ? '<button class="cm-more" data-act="more">Load more</button>' : '');
+      }).join('') + more;
     }
 
+    // Returns false when the server could not be read.
     async function loadMessages(append = false, silent = false) {
+      if (!append) st.listId += 1;
+      const listId = st.listId;
+      if (!append && !silent) { st.hasMore = false; st.pageToken = ''; }
       const btn = root.querySelector('[data-act="refresh"]');
       if (!silent) btn.classList.add('spin');
       if (!append && !silent) $('items').innerHTML = '<div class="cm-state">Brewing your inbox…</div>';
@@ -968,6 +982,7 @@
         if (st.filter === 'unread') q += '&only_unread=1';
         if (append && st.pageToken) q += `&page_token=${encodeURIComponent(st.pageToken)}`;
         const data = await api(q);
+        if (listId !== st.listId) return true;
         const incoming = (data.messages || []).map((m) => {
           if (st.readIds.has(m.id)) m.unread = false;
           if (st.starredIds.has(m.id)) m.starred = true;
@@ -975,17 +990,38 @@
           return m;
         });
         harvestContactsFromMessages(incoming);
-        st.msgs = append ? st.msgs.concat(incoming) : incoming;
+        if (append) {
+          const have = new Set(st.msgs.map((m) => m.id));
+          st.msgs = st.msgs.concat(incoming.filter((m) => !have.has(m.id))).sort((a, b) => b.date - a.date);
+        } else {
+          st.msgs = incoming;
+        }
         st.hasMore = !!data.hasMore;
         st.pageToken = data.pageToken || '';
         renderList();
+        if (!append) searchOlder();
+        return true;
       } catch (err) {
-        if (!silent) {
+        if (!silent && listId === st.listId) {
           $('items').innerHTML = `<div class="cm-state err">${err.status === 403 ? '📭 ' : '⚠ '}${esc(err.message)}</div>`;
         }
       } finally {
         btn.classList.remove('spin');
       }
+      return false;
+    }
+
+    // The server lists mail 20 at a time. A search reads on through older mail, and after ten
+    // pages it waits for the "Search older mail" button.
+    async function searchOlder() {
+      if (st.searchingOlder) return;
+      st.searchingOlder = true;
+      for (let page = 0; page < 10 && st.hasMore && st.search.trim().length > 1; page += 1) {
+        renderList();
+        if (!(await loadMessages(true, true))) break;
+      }
+      st.searchingOlder = false;
+      if (st.search.trim()) renderList();
     }
 
     function showEmpty() {
@@ -1897,10 +1933,13 @@
       loadMessages();
     }
 
+    let searchTimer;
     $('search').addEventListener('input', () => {
       st.search = $('search').value;
       $('search-clear').hidden = !st.search;
       renderList();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(searchOlder, 400);
     });
     $('search-clear').addEventListener('click', () => {
       st.search = '';
@@ -2067,7 +2106,7 @@
         case 'open-shortcuts': $('kbd-modal').hidden = false; break;
         case 'close-kbd': $('kbd-modal').hidden = true; break;
         case 'close-prev': $('prev-modal').hidden = true; $('prev-body').innerHTML = ''; break;
-        case 'more': loadMessages(true); break;
+        case 'more': if (st.search.trim()) searchOlder(); else loadMessages(true); break;
         case 'menu': cm.classList.toggle('cm-show-folders'); break;
         case 'back': showEmpty(); break;
         case 'delete': delCurrent(); break;
@@ -2191,7 +2230,7 @@
       if (document.visibilityState !== 'visible' || root.offsetParent === null) return;
       const prevTopId = st.msgs[0]?.id;
       await loadFolders();
-      if (!st.selected.size && !st.pageToken && (st.folder === 'INBOX' || st.folder === 'SPAM')) {
+      if (!st.selected.size && !st.pageToken && !st.search && (st.folder === 'INBOX' || st.folder === 'SPAM')) {
         await loadMessages(false, true);
         if (prevTopId && st.msgs[0]?.id && st.msgs[0].id !== prevTopId && st.msgs[0].unread) {
           toast('📬 New mail arrived');

@@ -214,24 +214,37 @@
     let { data: { session } } = await sb.auth.getSession();
     const isExpiring = session?.expires_at && (session.expires_at - nowSec < 60);
 
-    // Check if another .caffncode.com tab already rotated & saved a fresher token in the shared cookie
-    if (forceRefresh || !session?.access_token || isExpiring) {
+    // Another .caffncode.com tab may already have rotated & saved a fresher token in the shared cookie
+    const tokenFromOtherTab = () => {
       try {
-        const raw = sharedAuthStorage.getItem(AUTH_STORAGE_KEY);
-        const stored = raw ? JSON.parse(raw) : null;
-        if (stored?.access_token && stored?.expires_at > nowSec + 60 && stored.access_token !== session?.access_token) {
-          return stored.access_token;
-        }
+        const stored = JSON.parse(sharedAuthStorage.getItem(AUTH_STORAGE_KEY) || 'null');
+        if (stored?.expires_at > nowSec + 60 && stored.access_token !== session?.access_token) return stored.access_token || '';
       } catch {}
+      return '';
+    };
+
+    if (forceRefresh || !session?.access_token || isExpiring) {
+      const fresher = tokenFromOtherTab();
+      if (fresher) return fresher;
 
       const { data, error } = await sb.auth.refreshSession();
       if (!error && data?.session) {
         session = data.session;
+      } else if (error?.name === 'AuthRetryableFetchError') {
+        // The network or Supabase is down. That says nothing about the session, so keep it.
+        if (!forceRefresh && session?.expires_at > nowSec + 5) return session.access_token;
+        throw unreachable();
       } else if (forceRefresh || isExpiring) {
-        return '';
+        return tokenFromOtherTab();
       }
     }
     return session?.access_token || '';
+  }
+
+  function unreachable() {
+    const e = new Error('Could not reach CaffnCode. Check your connection and try again. You are still signed in.');
+    e.unreachable = true;
+    return e;
   }
 
   async function handleSessionExpired() {
@@ -329,15 +342,15 @@
       }
     }
 
-    const token = await getToken();
-    if (token) {
+    try {
+      const token = await getToken();
       const { data: { session } } = await sb.auth.getSession();
-      if (session) await showApp(session);
-      else await handleSessionExpired();
-    } else {
-      const { data: { session: stale } } = await sb.auth.getSession();
-      if (stale) await handleSessionExpired();
+      if (token && session) await showApp(session);
+      else if (token || session) await handleSessionExpired();
       else showLogin();
+    } catch (err) {
+      // Supabase keeps retrying in the background, and the listener below opens the app when it works
+      showLogin(err.message);
     }
     sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') showLogin();

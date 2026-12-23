@@ -4,6 +4,9 @@ import { getDeliveries } from './_deliveries.js';
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://qjcnqslvoseyaabjjvkn.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_01TSfCXJMwGFVt2PxJQvSA_n8eL2zn7';
 
+// How much of each mail's text goes to the browser for its search box to look through
+const SEARCH_TEXT = 4000;
+
 export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -21,7 +24,7 @@ export default async function handler(req, res) {
     let sentDbMessages = [];
     if (folder === 'SENT' && !pageToken && !onlyUnread) {
       try {
-        const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?user_id=eq.${user.id}&order=created_at.desc&limit=20`, {
+        const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?user_id=eq.${user.id}&select=id,subject,from_name,from_email,to_recipients,cc_recipients,created_at,body_text&order=created_at.desc&limit=200`, {
           headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY }
         });
         if (sRes.ok) {
@@ -39,6 +42,7 @@ export default async function handler(req, res) {
             starred: false,
             labels: ['SENT'],
             snippet: (s.body_text || '').slice(0, 140),
+            text: (s.body_text || '').slice(0, SEARCH_TEXT),
             hasAttachments: false,
             attachmentCount: 0,
             deliveries: deliveries[s.id] || [],
@@ -117,14 +121,8 @@ export default async function handler(req, res) {
     const rawMessages = batchData.data?.messages || [];
 
     const messages = rawMessages.map(m => {
-      let snippet = m.body_preview || '';
-      if (!snippet && m.body_plain_text) {
-        try {
-          snippet = Buffer.from(m.body_plain_text, 'base64').toString('utf-8').slice(0, 140);
-        } catch {
-          snippet = '';
-        }
-      }
+      const text = Buffer.from(m.body_plain_text || '', 'base64').toString('utf-8');
+      const snippet = m.body_preview || text.slice(0, 140);
       const labels = m.label_ids || [];
       const nonInlineAttachments = (m.attachments || []).filter(a => !a.is_inline);
 
@@ -143,6 +141,7 @@ export default async function handler(req, res) {
         starred: labels.includes('FLAGGED'),
         labels,
         snippet,
+        text: text.slice(0, SEARCH_TEXT),
         hasAttachments: nonInlineAttachments.length > 0,
         attachmentCount: nonInlineAttachments.length,
       };
