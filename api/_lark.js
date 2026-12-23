@@ -29,21 +29,25 @@ export async function verifyUser(req) {
   if (!res.ok) throw httpError(401, 'Unauthorized: Invalid or expired session');
   const user = await res.json();
 
-  // Read own profile with a fast timeout so slow DB lookup never causes a Vercel gateway timeout
+  // Only a mailbox that a super admin assigned may be opened. The sign-in email is not
+  // proof of owning one, so a failed lookup is an error and never falls back to it.
   let profile = null;
   try {
     const pRes = await fetch(
       `${SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}&select=mailbox,display_name,username,role`,
       {
         headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(6000),
       },
     );
-    if (pRes.ok) profile = (await pRes.json())?.[0] || null;
-  } catch { /* fallback to user metadata / auth email */ }
+    if (!pRes.ok) throw new Error(`Supabase error ${pRes.status}`);
+    profile = (await pRes.json())?.[0] || null;
+  } catch (err) {
+    console.error('Mailbox lookup failed:', err.message);
+    throw httpError(503, 'Could not check your mailbox just now. Please try again.');
+  }
 
-  const authEmail = (user.email || '').toLowerCase();
-  const mailbox = (profile?.mailbox || (authEmail.endsWith('@caffncode.com') ? authEmail : '')).toLowerCase();
+  const mailbox = (profile?.mailbox || '').trim().toLowerCase();
   if (!mailbox) {
     throw httpError(403, 'No mailbox assigned to your account. Ask a super admin to assign one.');
   }
