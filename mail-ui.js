@@ -139,6 +139,10 @@
   .cm-tcard-head{display:flex;align-items:center;gap:10px;padding:.65rem .9rem;background:var(--cm-foam);cursor:pointer;user-select:none;border-bottom:1.5px solid var(--cm-espresso)}
   .cm-tcard.collapsed .cm-tcard-head{border-bottom:0;background:var(--cm-cream)}
   .cm-tcard.collapsed .cm-tcard-body{display:none}
+  .cm-imgbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.5rem .9rem;font-size:.72rem;background:var(--cm-cream);border-bottom:1.5px dashed rgba(44,26,14,.18)}
+  .cm-imgbar[hidden]{display:none}
+  .cm-imgbar button{font:inherit;font-weight:700;padding:.3rem .6rem;border:1.5px solid #2c1a0e;background:#fff;color:#2c1a0e;cursor:pointer}
+  .cm-editor img[data-cm-src]{display:inline-block;min-width:24px;min-height:24px;border:1px dashed #c87941}
   .cm-avatar{width:34px;height:34px;flex-shrink:0;border:2px solid var(--cm-espresso);background:var(--cm-latte);display:flex;align-items:center;justify-content:center;
       font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:900;color:var(--cm-espresso);font-size:.9rem}
   .cm-meta-text{flex:1;min-width:0;font-size:.64rem;line-height:1.45}
@@ -284,6 +288,50 @@
     return `<div style="white-space:pre-wrap">${esc(doc.body.textContent)}</div>`;
   }
 
+  // Loading a remote image tells the sender when, and from which IP address, a message was opened.
+  const REMOTE = /(?:\b(?:src|srcset|background|poster)\s*=\s*["']?\s*|url\(\s*["']?\s*|@import[^;]*)(?:https?:)?\/\//i;
+  const hasRemoteImages = (html) => REMOTE.test(String(html ?? ''));
+  const HELD = ['src', 'srcset', 'background', 'poster', 'style'];
+
+  // The compose box is part of this page, so quoted images are set aside there and put back on sending.
+  function holdImages(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    for (const attr of HELD) {
+      const loads = attr === 'style' ? /url|image|\\/i : /^\s*(https?:)?\/\/|,/i;
+      doc.querySelectorAll(`[${attr}]`).forEach((el) => {
+        const value = el.getAttribute(attr);
+        if (/^\s*data:/i.test(value) || !loads.test(value)) return;
+        el.setAttribute('data-cm-' + attr, value);
+        el.removeAttribute(attr);
+      });
+    }
+    return doc.body.innerHTML;
+  }
+  function releaseImages(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    for (const attr of HELD) {
+      doc.querySelectorAll(`[data-cm-${attr}]`).forEach((el) => {
+        el.setAttribute(attr, el.getAttribute('data-cm-' + attr));
+        el.removeAttribute('data-cm-' + attr);
+      });
+    }
+    return doc.body.innerHTML;
+  }
+
+  // What the mail app keeps in this browser, apart from the signature, which is stored nowhere else.
+  const PRIVATE_KEY = /^cm_(drafts|read|star)_/;
+  function clearLocal() {
+    try { Object.keys(localStorage).filter((k) => PRIVATE_KEY.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
+  }
+  // Ask before signing out, because drafts exist only in this browser. True means carry on.
+  function confirmSignOut() {
+    let count = 0;
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith('cm_drafts_')).forEach((k) => { count += JSON.parse(localStorage.getItem(k) || '[]').length; });
+    } catch {}
+    return !count || confirm(`You have ${count} unsent draft${count > 1 ? 's' : ''} in this browser. Signing out deletes ${count > 1 ? 'them' : 'it'}. Sign out?`);
+  }
+
   const cssEsc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
 
   function fmtBytes(bytes) {
@@ -335,6 +383,7 @@
       threadMsgs: [],
       mailbox: '',
       displayName: '',
+      imagesFor: new Set(), // messages whose remote images the reader asked to see
       readIds: new Set(),
       starredIds: new Set(),
       drafts: [],
@@ -930,10 +979,14 @@
       const body = m.html && m.html.trim()
         ? m.html
         : `<pre style="white-space:pre-wrap;word-break:break-word;font-family:inherit">${esc(m.plainText || '')}</pre>`;
-      return `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank">
+      const allowed = st.imagesFor.has(m.id);
+      const policy = allowed
+        ? "default-src 'none'; img-src * data: blob:; media-src *; font-src * data:; style-src * 'unsafe-inline'"
+        : "default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'";
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><base target="_blank">
         <style>body{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#1a1a1a;margin:14px 16px;word-wrap:break-word}
         a{color:#c87941}img{max-width:100%;height:auto}blockquote{border-left:3px solid #e8c9a0;margin:6px 0;padding-left:12px;color:#555}</style>
-        </head><body>${body}</body></html>`;
+        </head><body>${allowed ? body : body.replace(/<link\b[^>]*>/gi, '')}</body></html>`;
     }
 
     function renderThreadCards(messages, expandAll = false) {
@@ -974,6 +1027,10 @@
                     📎 ${esc(a.filename)}${a.size ? ` <small>(${fmtBytes(a.size)})</small>` : ''} <span>${isPreviewable ? '👁' : '⬇'}</span>
                   </button>`;
                 }).join('')}
+              </div>
+              <div class="cm-imgbar"${hasRemoteImages(m.html) && !st.imagesFor.has(m.id) ? '' : ' hidden'}>
+                <span>Images are blocked, so the sender can't tell when you opened this.</span>
+                <button type="button" data-act="show-images">Show images</button>
               </div>
               <iframe class="cm-frame" data-frame-idx="${idx}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="Email content"></iframe>
             </div>
@@ -1356,7 +1413,7 @@
       $('c-subj').value = subject;
 
       const sigHtml = draftId ? '' : buildSignatureHtml();
-      $('c-editor').innerHTML = html ? cleanHtml(html) : `<div><br></div>${sigHtml}${quoteHtml ? cleanHtml(quoteHtml) : ''}`;
+      $('c-editor').innerHTML = holdImages(html ? cleanHtml(html) : `<div><br></div>${sigHtml}${quoteHtml ? cleanHtml(quoteHtml) : ''}`);
       renderComposeFiles();
       $('c-err').hidden = true;
       $('draft-stat').textContent = draftId ? 'Restored draft' : '';
@@ -1533,7 +1590,7 @@
         cc: ccSnap,
         bcc: bccSnap,
         subject: subjSnap,
-        html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${htmlSnap}</div>`,
+        html: `<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a">${releaseImages(htmlSnap)}</div>`,
         text: textSnap,
         attachments: filesSnap,
         inReplyTo: replySnap.inReplyTo || undefined,
@@ -1958,6 +2015,15 @@
           renderThreadCards(st.threadMsgs, exp);
           break;
         }
+        case 'show-images': {
+          const card = actEl.closest('[data-tcard-id]');
+          const m = st.threadMsgs.find((x) => x.id === card?.dataset.tcardId);
+          if (!m) break;
+          st.imagesFor.add(m.id);
+          card.querySelector('.cm-imgbar').hidden = true;
+          card.querySelector('.cm-frame').srcdoc = buildIframeSrcdoc(m);
+          break;
+        }
         case 'bulk-read': performAction('mark_read', [...st.selected], '✓ Marked read', false); st.selected.clear(); renderList(); break;
         case 'bulk-unread': performAction('mark_unread', [...st.selected], '✉ Marked unread', false); st.selected.clear(); renderList(); break;
         case 'bulk-move': {
@@ -2077,5 +2143,5 @@
     };
   }
 
-  window.CaffnMail = { mount };
+  window.CaffnMail = { mount, clearLocal, confirmSignOut };
 })();
