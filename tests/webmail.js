@@ -18,7 +18,7 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
   };
   page.on('pageerror', (e) => app.errors.push(e.message));
 
-  await page.route('**/*', (route) => {
+  await page.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const reply = (data) => route.fulfill({ json: { success: true, ...data } });
@@ -45,6 +45,7 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
         const paging = { hasMore: next < app.older.length, pageToken: String(next + 1) };
         if (next) {
           app.pagesRead += 1;
+          if (app.pageDelay) await new Promise((done) => { setTimeout(done, app.pageDelay); });
           return app.pagingError ? refuse(502, 'no') : reply({ messages: app.older[next - 1], ...paging });
         }
         if (url.searchParams.get('folder') !== 'SENT' && app.older.length) return reply({ messages: app.inbox, ...paging });
@@ -80,6 +81,8 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
   };
   app.compose = async (subject) => {
     await page.evaluate(() => window.app.compose({ to: ['x@example.com'] }));
+    // The window moves the cursor to the text just after opening. Typing before that lands in the wrong field.
+    await expect(app.el('c-editor')).toBeFocused();
     await app.el('c-subj').fill(subject);
     await app.el('c-editor').click();
     await page.keyboard.type('hello');

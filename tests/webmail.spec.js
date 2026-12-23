@@ -249,6 +249,24 @@ test.describe('search', () => {
     await expect(app.items).toHaveCount(1);
   });
 
+  test('ends quietly when you sign out', async ({ page }) => {
+    const app = await openWebmail(page);
+    for (const wait of [0, 450]) { // before and during the reading of older mail
+      app.older = [page20(1), page20(2)];
+      await app.act('refresh');
+      await expect(page.locator('.cm-more')).toBeVisible();
+      app.pageDelay = 300;
+      await app.el('search').fill('invoice');
+      await page.waitForTimeout(wait);
+      await page.evaluate(() => { window.app.destroy(); document.getElementById('root').innerHTML = ''; });
+      await page.waitForTimeout(800);
+      expect(app.errors).toEqual([]);
+      app.older = [];
+      app.pageDelay = 0;
+      await app.start();
+    }
+  });
+
   test('older mail stays reachable under a filter', async ({ page }) => {
     const app = await openWithOlderMail(page, 1);
     app.older[0][0].hasAttachments = true;

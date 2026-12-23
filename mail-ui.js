@@ -2251,6 +2251,10 @@
       refresh() { loadFolders(); loadMessages(); },
       compose: openCompose,
       destroy() {
+        // Stop a running search, which would draw into a page that is gone
+        clearTimeout(searchTimer);
+        st.search = '';
+        st.listId += 1;
         clearInterval(pollId);
         clearInterval(st.undoCountdown);
         clearTimeout(st.undoTimer);
