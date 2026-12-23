@@ -6,8 +6,14 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_01TSf
  * Empty when it can't be read, because the mail itself matters more.
  */
 export async function getDeliveries(ids, token) {
+  // 50 ids at a time keeps the address short enough for Supabase
+  const groups = [];
+  for (let i = 0; i < ids.length; i += 50) groups.push(readDeliveries(ids.slice(i, i + 50), token));
+  return Object.assign({}, ...(await Promise.all(groups)));
+}
+
+async function readDeliveries(ids, token) {
   const byEmail = {};
-  if (!ids.length) return byEmail;
   try {
     const list = ids.map((id) => `"${id}"`).join(',');
     const res = await fetch(

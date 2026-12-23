@@ -26,6 +26,7 @@ export async function verifyUser(req) {
     headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
     signal: AbortSignal.timeout(6000),
   });
+  if (res.status >= 500 || res.status === 429) throw httpError(503, 'Could not check your sign-in just now. Please try again.');
   if (!res.ok) throw httpError(401, 'Unauthorized: Invalid or expired session');
   const user = await res.json();
 

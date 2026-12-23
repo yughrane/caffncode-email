@@ -204,3 +204,56 @@ test('signing out warns about drafts and clears this browser', async ({ page }) 
   expect(await page.evaluate(() => CaffnMail.confirmSignOut())).toBe(true);
   expect(app.errors).toEqual([]);
 });
+
+test.describe('search', () => {
+  const page20 = (n) => [mail({ id: `p${n}`, subject: `Page ${n}`, date: -n })];
+  async function openWithOlderMail(page, pages) {
+    const app = await openWebmail(page);
+    app.older = Array.from({ length: pages }, (_, i) => page20(i + 1));
+    await app.act('refresh');
+    await expect(page.locator('.cm-more')).toHaveText('Load more');
+    return app;
+  }
+
+  test('finds mail that was not loaded yet, by its text too', async ({ page }) => {
+    const app = await openWithOlderMail(page, 3);
+    app.older[2][0].text = 'the invoice is attached';
+    await app.el('search').fill('INVOICE');
+    await expect(app.items).toHaveCount(1);
+    await expect(app.items).toContainText('Page 3');
+    await expect(page.locator('.cm-more')).toHaveCount(0);
+    await app.el('search-clear').click();
+    await expect(app.items).toHaveCount(4);
+    expect(app.pagesRead).toBe(3);
+    expect(app.errors).toEqual([]);
+  });
+
+  test('pauses after ten pages and goes on when asked', async ({ page }) => {
+    const app = await openWithOlderMail(page, 12);
+    await app.el('search').fill('Page 12');
+    await expect.poll(() => app.pagesRead).toBe(10);
+    await expect(page.locator('.cm-more')).toHaveText('Search older mail');
+    await app.act('more');
+    await expect(app.items).toHaveCount(1);
+    expect(app.pagesRead).toBe(12);
+  });
+
+  test('stops when the server fails, and can be tried again', async ({ page }) => {
+    const app = await openWithOlderMail(page, 2);
+    app.pagingError = true;
+    await app.el('search').fill('Page 2');
+    await expect.poll(() => app.pagesRead).toBe(1);
+    await expect(page.locator('.cm-more')).toHaveText('Search older mail');
+    app.pagingError = false;
+    await app.act('more');
+    await expect(app.items).toHaveCount(1);
+  });
+
+  test('older mail stays reachable under a filter', async ({ page }) => {
+    const app = await openWithOlderMail(page, 1);
+    app.older[0][0].hasAttachments = true;
+    await page.locator('[data-filter="files"]').click();
+    await app.act('more');
+    await expect(app.items).toHaveCount(1);
+  });
+});

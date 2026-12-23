@@ -14,7 +14,7 @@ export const mail = (over = {}) => ({
 export async function openWebmail(page, { inbox = [mail()], sentFolder = [], signature } = {}) {
   const app = {
     inbox, sentFolder, sent: [], actions: [], outside: [], errors: [],
-    sendError: null, actionError: null, onMessage: null,
+    sendError: null, actionError: null, onMessage: null, older: [], pagesRead: 0,
   };
   page.on('pageerror', (e) => app.errors.push(e.message));
 
@@ -39,7 +39,17 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
     switch (url.pathname) {
       case '/api/folders': return reply({ email: ME, displayName: 'Me', folders: [] });
       case '/api/contacts': return reply({ contacts: [] });
-      case '/api/inbox': return reply({ messages: url.searchParams.get('folder') === 'SENT' ? app.sentFolder : app.inbox });
+      case '/api/inbox': {
+        // Each entry of app.older is one more page of the inbox
+        const next = Number(url.searchParams.get('page_token') || 0);
+        const paging = { hasMore: next < app.older.length, pageToken: String(next + 1) };
+        if (next) {
+          app.pagesRead += 1;
+          return app.pagingError ? refuse(502, 'no') : reply({ messages: app.older[next - 1], ...paging });
+        }
+        if (url.searchParams.get('folder') !== 'SENT' && app.older.length) return reply({ messages: app.inbox, ...paging });
+        return reply({ messages: url.searchParams.get('folder') === 'SENT' ? app.sentFolder : app.inbox });
+      }
       case '/api/message': {
         app.onMessage?.();
         const message = [...app.inbox, ...app.sentFolder].find((m) => m.id === url.searchParams.get('id'));

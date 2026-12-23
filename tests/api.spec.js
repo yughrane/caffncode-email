@@ -15,6 +15,7 @@ async function fakeFetch(address, options = {}) {
   const url = String(address);
   const method = options.method || 'GET';
   world.calls.push(`${method} ${url}`);
+  if (url.endsWith('/auth/v1/user') && world.authDown) return json({}, 503);
   if (url.endsWith('/auth/v1/user')) return world.signedIn ? json({ id: 'user-1', email: 'me@caffncode.com' }) : json({}, 401);
   if (url.includes('/profiles')) return json([{ id: 'user-1', mailbox: world.mailbox, display_name: 'Me' }]);
   if (url.includes('/email_deliveries')) return world.statusDown ? json({}, 500) : json([{ email_id: SENT_ID, recipient: 'a@example.com', status: 'delivered', detail: null }]);
@@ -22,6 +23,8 @@ async function fakeFetch(address, options = {}) {
   if (url.includes('/sent_emails')) return json([{ id: SENT_ID, subject: 's', created_at: '2027-01-01T00:00:00Z', to_recipients: ['a@example.com'], cc_recipients: [], body_text: 'b' }]);
   if (url.includes('api.resend.com')) { world.mail = JSON.parse(options.body); return json({ id: SENT_ID }); }
   if (url.includes('tenant_access_token')) return json({ code: 0, tenant_access_token: 't' });
+  if (url.includes('batch_get') && world.inbox) return json({ code: 0, data: { messages: world.inbox } });
+  if (url.includes('/messages?') && world.inbox) return json({ code: 0, data: { items: world.inbox.map((m) => m.message_id) } });
   if (url.includes('batch_')) return json({ code: world.larkCode, msg: 'nope' });
   if (url.includes('larksuite')) return json({ code: 0, data: { items: [] } });
   throw new Error(`Unexpected request: ${url}`);
@@ -58,6 +61,18 @@ for (const [name, handler] of Object.entries({ folders, inbox, message, action, 
     expect(world.calls.some((c) => c.includes('/user_mailboxes/'))).toBe(false);
   });
 }
+
+test('a Supabase outage does not count as signed out', async () => {
+  world.authDown = true;
+  expect((await call(inbox)).status).toBe(503);
+});
+
+test('the list carries each mail’s text for the search box', async () => {
+  world.inbox = [{ message_id: 'm', body_preview: 'short', body_plain_text: Buffer.from('café '.repeat(2000)).toString('base64') }, { message_id: 'n' }];
+  const { messages } = await call(inbox);
+  expect(messages.map((m) => [m.snippet, m.text.length])).toEqual([['short', 4000], ['', 0]]);
+  expect(messages[0].text).toContain('café');
+});
 
 test('mail is sent from your own mailbox and tagged for delivery reports', async () => {
   const result = await call(send, { method: 'POST', body: { to: 'a@example.com', subject: 's', html: 'h', from: 'boss@caffncode.com' } });
