@@ -108,6 +108,7 @@
   .cm-item.unread .cm-subj{font-weight:900}
   .cm-item.unread .cm-from::before{content:'';display:inline-block;width:7px;height:7px;background:var(--cm-caramel);box-shadow:1px 1px 0 var(--cm-espresso);margin-right:6px;vertical-align:middle}
   .cm-state{padding:2.5rem 1.2rem;text-align:center;font-size:.7rem;color:var(--cm-steam);line-height:1.8}
+  .cm-early{padding:0 1.2rem 1.2rem;font-size:.8rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
   .cm-state.err{color:var(--cm-red)}
   .cm-more{display:block;width:calc(100% - 1.6rem);margin:.8rem;background:transparent;border:2px solid var(--cm-espresso);padding:7px;
       font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;box-shadow:2px 2px 0 var(--cm-latte)}
@@ -415,6 +416,10 @@
       pageToken: '',
       hasMore: false,
       current: null,
+      openingId: null, // the message being fetched, until it is on screen
+      opened: new Map(), // messages read since the page opened, so they show at once the next time
+      listReady: false, // st.msgs is the complete answer for st.folder
+      folderCache: new Map(), // the last list of each folder, shown while the new one loads
       threadMsgs: [],
       mailbox: '',
       displayName: '',
@@ -816,7 +821,14 @@
         const prevMailbox = st.mailbox;
         st.mailbox = data.email || '';
         st.displayName = data.displayName || '';
-        if (st.mailbox !== prevMailbox) loadLocalState();
+        if (st.mailbox !== prevMailbox) {
+          loadLocalState();
+          // The list loads at the same time and may have arrived first
+          if (st.msgs.length) {
+            applyLocalMarks(st.msgs);
+            renderList();
+          }
+        }
         $('mailbox').textContent = st.mailbox || '-';
         $('c-from').value = st.displayName ? `${st.displayName} <${st.mailbox}>` : st.mailbox;
 
@@ -851,6 +863,7 @@
       try {
         const data = await api('/api/contacts');
         st.contacts = data.contacts || [];
+        harvestContactsFromMessages(st.msgs);
       } catch {}
     }
 
@@ -954,7 +967,7 @@
         const starCls = m.starred ? ' on' : '';
         const starChar = m.starred ? '★' : '☆';
         return `
-          <div class="cm-item${m.unread ? ' unread' : ''}${st.current?.id === m.id ? ' active' : ''}${st.selected.has(m.id) ? ' selected' : ''}"
+          <div class="cm-item${m.unread ? ' unread' : ''}${(st.openingId || st.current?.id) === m.id ? ' active' : ''}${st.selected.has(m.id) ? ' selected' : ''}"
                data-id="${esc(m.id)}" data-local-draft="${m.isLocalDraft ? '1' : ''}">
             <div class="cm-item-left">
               ${m.isLocalDraft ? '' : `<input type="checkbox" class="cm-chk" data-chk-id="${esc(m.id)}"${checked}/>`}
@@ -969,9 +982,18 @@
       }).join('') + more;
     }
 
+    function applyLocalMarks(list) {
+      list.forEach((m) => {
+        if (st.readIds.has(m.id)) m.unread = false;
+        if (st.starredIds.has(m.id)) m.starred = true;
+        if (m.starred) st.starredIds.add(m.id);
+      });
+      return list;
+    }
+
     // Returns false when the server could not be read.
     async function loadMessages(append = false, silent = false) {
-      if (!append) st.listId += 1;
+      if (!append) { st.listId += 1; st.listReady = false; }
       const listId = st.listId;
       if (!append && !silent) { st.hasMore = false; st.pageToken = ''; }
       const btn = root.querySelector('[data-act="refresh"]');
@@ -983,12 +1005,7 @@
         if (append && st.pageToken) q += `&page_token=${encodeURIComponent(st.pageToken)}`;
         const data = await api(q);
         if (listId !== st.listId) return true;
-        const incoming = (data.messages || []).map((m) => {
-          if (st.readIds.has(m.id)) m.unread = false;
-          if (st.starredIds.has(m.id)) m.starred = true;
-          if (m.starred) st.starredIds.add(m.id);
-          return m;
-        });
+        const incoming = applyLocalMarks(data.messages || []);
         harvestContactsFromMessages(incoming);
         if (append) {
           const have = new Set(st.msgs.map((m) => m.id));
@@ -996,6 +1013,7 @@
         } else {
           st.msgs = incoming;
         }
+        st.listReady = true;
         st.hasMore = !!data.hasMore;
         st.pageToken = data.pageToken || '';
         renderList();
@@ -1026,6 +1044,7 @@
 
     function showEmpty() {
       st.current = null;
+      st.openingId = null;
       st.threadMsgs = [];
       $('msg').hidden = true;
       $('empty').style.display = '';
@@ -1197,14 +1216,15 @@
       $('subj').textContent = cached?.subject || 'Loading…';
       $('qr-body').value = '';
       $('qr-body').placeholder = `Reply to ${cached?.from?.name || cached?.from?.email || 'sender'}… (⌘+Enter)`;
-      $('thread-scroll').innerHTML = `<div class="cm-state">Loading message…</div>`;
 
-      try {
-        const threadQ = cached?.threadId ? `&thread_id=${encodeURIComponent(cached.threadId)}&include_thread=1` : '&include_thread=1';
-        const data = await api(`/api/message?id=${encodeURIComponent(id)}${threadQ}`);
-        const m = data.message;
-        const list = (data.messages && data.messages.length) ? data.messages : [m];
-        if (cached?.starred) m.starred = true;
+      // Until the message is here, reply and the other buttons must not act on the one before it
+      st.current = null;
+      st.threadMsgs = [];
+      st.openingId = id;
+      const show = ({ message: m, messages }) => {
+        const list = messages?.length ? messages : [m];
+        if (cached) m.starred = cached.starred;
+        st.openingId = null;
         st.current = m;
         st.threadMsgs = list;
         harvestContactsFromMessages(list);
@@ -1213,7 +1233,32 @@
         syncReadingActionButtons();
         renderThreadCards(list, false);
         followDelivery(m);
+      };
+      const before = st.opened.get(id);
+      if (before) {
+        show(before);
+      } else {
+        $('thread-pill').hidden = true;
+        $('thread-scroll').innerHTML = cached?.text
+          ? `<div class="cm-state">Loading the full message…</div><div class="cm-early">${esc(cached.text)}</div>`
+          : '<div class="cm-state">Loading message…</div>';
+      }
+
+      try {
+        const threadQ = cached?.threadId ? `&thread_id=${encodeURIComponent(cached.threadId)}&include_thread=1` : '&include_thread=1';
+        const data = await api(`/api/message?id=${encodeURIComponent(id)}${threadQ}`);
+        st.opened.delete(id);
+        st.opened.set(id, data);
+        if (st.opened.size > 50) st.opened.delete(st.opened.keys().next().value);
+        if (before) {
+          // Already on screen: draw it again only when something new came in
+          const news = (d) => JSON.stringify((d.messages || []).map((x) => [x.id, x.deliveries]));
+          if (st.current === before.message && news(before) !== news(data)) show(data);
+        } else if (st.openingId === id) {
+          show(data);
+        }
       } catch (err) {
+        if (before || st.openingId !== id) return;
         $('thread-scroll').innerHTML = `<div class="cm-state err">⚠ ${esc(err.message)}</div>`;
       }
     }
@@ -1789,6 +1834,7 @@
         if (st.current && idSet.has(st.current.id)) showEmpty();
       }
 
+      st.folderCache.clear(); // the change can move mail into or out of the other folders
       renderList();
       syncReadingActionButtons();
       if (toastLabel) toast(toastLabel);
@@ -1923,6 +1969,9 @@
 
     // ── Folder Switching, Search & Filters ──
     function switchFolder(id) {
+      const { msgs, hasMore, pageToken } = st;
+      if (st.filter !== 'unread' && st.listReady) st.folderCache.set(st.folder, { msgs, hasMore, pageToken });
+      const kept = st.filter !== 'unread' && st.folderCache.get(id);
       st.folder = id;
       st.pageToken = '';
       st.selected.clear();
@@ -1930,7 +1979,24 @@
       $('title').textContent = FOLDERS.find((f) => f[0] === id)?.[1] || id;
       cm.classList.remove('cm-show-folders');
       showEmpty();
-      loadMessages();
+      if (kept) {
+        showKeptList(kept);
+      } else {
+        st.msgs = [];
+        loadMessages();
+      }
+    }
+
+    // Shows a folder as it was last seen, and replaces it when the server answers.
+    async function showKeptList({ msgs, hasMore, pageToken }) {
+      st.msgs = applyLocalMarks(msgs);
+      st.hasMore = false; // "Load more" waits for the new list
+      renderList();
+      const mine = st.listId + 1;
+      if (await loadMessages(false, true) || mine !== st.listId) return;
+      Object.assign(st, { hasMore, pageToken });
+      renderList();
+      toast('⚠ Could not refresh this folder');
     }
 
     let searchTimer;
@@ -2160,7 +2226,7 @@
     function navigateDelta(delta) {
       const vis = getVisibleMessages();
       if (!vis.length) return;
-      const curIdx = st.current ? vis.findIndex((m) => m.id === st.current.id) : -1;
+      const curIdx = vis.findIndex((m) => m.id === (st.openingId || st.current?.id));
       const nextIdx = Math.max(0, Math.min(vis.length - 1, curIdx + delta));
       if (vis[nextIdx]) openMessage(vis[nextIdx].id);
     }
@@ -2239,13 +2305,8 @@
     }, 30000);
 
     // ── Boot ──
-    (async () => {
-      const ok = await loadFolders();
-      if (ok) {
-        loadMessages();
-        loadContacts();
-      }
-    })();
+    loadFolders().then((ok) => { if (ok) loadContacts(); });
+    loadMessages();
 
     return {
       refresh() { loadFolders(); loadMessages(); },

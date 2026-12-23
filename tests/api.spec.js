@@ -6,6 +6,9 @@ const [action, send, inbox, message, folders] = await Promise.all(['action', 'se
 const { POST: resendWebhook } = await import('../api/resend-webhook.js');
 
 const SENT_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const ID = '22222222-2222-4222-8222-222222222222';
+// A session token as Supabase makes them, for this user id. The signature is not real.
+const tokenFor = (sub) => `x.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.x`;
 const json = (data, status = 200) => Response.json(data, { status });
 const realFetch = globalThis.fetch;
 let world;
@@ -16,7 +19,8 @@ async function fakeFetch(address, options = {}) {
   const method = options.method || 'GET';
   world.calls.push(`${method} ${url}`);
   if (url.endsWith('/auth/v1/user') && world.authDown) return json({}, 503);
-  if (url.endsWith('/auth/v1/user')) return world.signedIn ? json({ id: 'user-1', email: 'me@caffncode.com' }) : json({}, 401);
+  if (url.endsWith('/auth/v1/user')) return world.signedIn ? json({ id: world.id, email: 'me@caffncode.com' }) : json({}, 401);
+  if (url.includes('/profiles') && !url.includes(`id=eq.${world.id}&`)) return json([{ mailbox: 'someone-else@caffncode.com' }]);
   if (url.includes('/profiles')) return json([{ id: 'user-1', mailbox: world.mailbox, display_name: 'Me' }]);
   if (url.includes('/email_deliveries')) return world.statusDown ? json({}, 500) : json([{ email_id: SENT_ID, recipient: 'a@example.com', status: 'delivered', detail: null }]);
   if (url.includes('/sent_emails') && method === 'DELETE') return json(world.deletedRows);
@@ -43,7 +47,7 @@ async function call(handler, { method = 'GET', headers = { authorization: 'Beare
 }
 
 test.beforeEach(() => {
-  world = { calls: [], signedIn: true, mailbox: 'me@caffncode.com', statusDown: false, deletedRows: [{ id: SENT_ID }], larkCode: 0, mail: null };
+  world = { id: 'user-1', calls: [], signedIn: true, mailbox: 'me@caffncode.com', statusDown: false, deletedRows: [{ id: SENT_ID }], larkCode: 0, mail: null };
   globalThis.fetch = fakeFetch;
   console.error = console.warn = () => {};
 });
@@ -123,4 +127,14 @@ test('delivery reports reach the database unchanged', async () => {
   expect((await report()).status, 'bad signature').toBe(401);
   answer = json({}, 500);
   expect((await report()).status, 'asks Resend to try again').toBe(500);
+});
+
+test('the mailbox belongs to the signed-in person, whatever the token claims', async () => {
+  world.id = ID;
+  const open = (sub) => call(folders, { headers: { authorization: `Bearer ${tokenFor(sub)}` } });
+  expect((await open(ID)).email).toBe('me@caffncode.com');
+  expect(world.calls.filter((c) => c.includes('/profiles'))).toHaveLength(1);
+  expect((await open(SENT_ID)).email).toBe('me@caffncode.com');
+  world.signedIn = false;
+  expect((await open(ID)).status).toBe(401);
 });

@@ -7,11 +7,32 @@ const LARK_APP_SECRET = process.env.LARK_APP_SECRET;
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
+let tokenRequest = null;
 
 function httpError(status, message) {
   const e = new Error(message);
   e.status = status;
   return e;
+}
+
+// The user id written in a session token. Not proof of anything until Supabase has checked the token.
+function claimedUserId(token) {
+  try {
+    const { sub } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf-8'));
+    return /^[0-9a-f-]{36}$/i.test(sub) ? sub : '';
+  } catch {
+    return '';
+  }
+}
+
+function readProfile(userId, token) {
+  return fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=mailbox,display_name,username,role`,
+    {
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+      signal: AbortSignal.timeout(6000),
+    },
+  );
 }
 
 /**
@@ -21,6 +42,13 @@ export async function verifyUser(req) {
   const authHeader = req.headers['authorization'] || req.headers['Authorization'] || '';
   const token = authHeader.replace(/^Bearer\s+/i, '').trim();
   if (!token) throw httpError(401, 'Unauthorized: No token provided');
+
+  // Both lookups start together to save a round trip. The profile is used only once the
+  // session is confirmed to belong to the same person.
+  const claimedId = claimedUserId(token);
+  const early = claimedId ? readProfile(claimedId, token) : null;
+  early?.catch(() => {});
+  if (claimedId) getLarkToken().catch(() => {}); // most requests need it next
 
   const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
@@ -34,13 +62,7 @@ export async function verifyUser(req) {
   // proof of owning one, so a failed lookup is an error and never falls back to it.
   let profile = null;
   try {
-    const pRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}&select=mailbox,display_name,username,role`,
-      {
-        headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-        signal: AbortSignal.timeout(6000),
-      },
-    );
+    const pRes = await (early && claimedId === user.id ? early : readProfile(user.id, token));
     if (!pRes.ok) throw new Error(`Supabase error ${pRes.status}`);
     profile = (await pRes.json())?.[0] || null;
   } catch (err) {
@@ -67,7 +89,11 @@ export async function getLarkToken() {
   }
   const now = Math.floor(Date.now() / 1000);
   if (cachedToken && tokenExpiresAt > now + 60) return cachedToken;
+  tokenRequest ||= requestLarkToken(now).finally(() => { tokenRequest = null; });
+  return tokenRequest;
+}
 
+async function requestLarkToken(now) {
   const res = await fetch('https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'CaffnCode/1.0' },
@@ -89,6 +115,8 @@ export function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key');
+  // Lets the admin panel skip asking for permission before every request
+  res.setHeader('Access-Control-Max-Age', '7200');
 }
 
 export function errorStatus(err) {

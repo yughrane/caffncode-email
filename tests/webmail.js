@@ -37,9 +37,10 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
       return route.fulfill({ contentType: 'text/javascript', path: root + url.pathname });
     }
     switch (url.pathname) {
-      case '/api/folders': return reply({ email: ME, displayName: 'Me', folders: [] });
+      case '/api/folders': await app.onFolders?.(); return reply({ email: ME, displayName: 'Me', folders: [] });
       case '/api/contacts': return reply({ contacts: [] });
       case '/api/inbox': {
+        await app.onInbox?.(url.searchParams.get('folder'));
         // Each entry of app.older is one more page of the inbox
         const next = Number(url.searchParams.get('page_token') || 0);
         const paging = { hasMore: next < app.older.length, pageToken: String(next + 1) };
@@ -52,7 +53,7 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
         return reply({ messages: url.searchParams.get('folder') === 'SENT' ? app.sentFolder : app.inbox });
       }
       case '/api/message': {
-        app.onMessage?.();
+        await app.onMessage?.(url.searchParams.get('id'));
         const message = [...app.inbox, ...app.sentFolder].find((m) => m.id === url.searchParams.get('id'));
         return reply({ message, messages: [message] });
       }
