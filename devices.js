@@ -167,26 +167,28 @@
   }
 
   const STYLE = `
-    .cd-dialog{margin:auto;width:min(480px,calc(100vw - 24px));max-height:85vh;overflow:auto;background:var(--cream);color:var(--espresso);border:2px solid var(--espresso);box-shadow:6px 6px 0 var(--caramel);padding:1.2rem;font-size:0.82rem;line-height:1.5}
+    .cd-dialog{margin:auto;width:min(480px,calc(100vw - 24px));max-height:85vh;overflow:auto;background:var(--foam);color:var(--espresso);border:0;box-shadow:var(--raised),0 0 0 1px var(--espresso);padding:1.2rem;font-size:0.88rem;line-height:1.5}
     .cd-dialog::backdrop{background:rgba(44,26,14,0.5)}
     .cd-dialog h2{font-size:1.05rem;font-weight:900}
-    .cd-dialog h3{font-size:0.66rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--mocha);margin:1.1rem 0 .4rem;border-top:1.5px solid var(--latte);padding-top:.9rem}
+    .cd-dialog h3{font-size:0.78rem;color:var(--mocha);margin:1.1rem 0 .4rem;border-top:1.5px solid var(--latte);padding-top:.9rem}
     .cd-dialog p{margin-bottom:.6rem}
     .cd-dialog ol{padding-left:1.2rem}
     .cd-dialog li{margin-bottom:.4rem}
-    .cd-dialog code{user-select:all;overflow-wrap:anywhere;background:var(--foam);padding:1px 4px}
+    .cd-dialog code{user-select:all;overflow-wrap:anywhere;background:var(--cream);padding:1px 4px}
     .cd-dialog details{margin-top:.8rem}
     .cd-dialog summary{cursor:pointer;margin-bottom:.5rem}
     .cd-head,.cd-device{display:flex;justify-content:space-between;align-items:center;gap:12px}
     .cd-device{padding:.45rem 0}
     .cd-device small{display:block;color:var(--mocha)}
     .cd-row{display:flex;gap:8px;flex-wrap:wrap}
-    .cd-btn{display:inline-block;background:var(--espresso);color:var(--cream);border:0;padding:9px 14px;font:700 0.72rem 'Helvetica Neue',Helvetica,Arial,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
-    .cd-btn:hover{background:var(--mocha)}
+    .cd-btn{display:inline-block;background:var(--foam);color:var(--espresso);border:0;box-shadow:var(--raised);padding:9px 14px;font:700 0.72rem 'Helvetica Neue',Helvetica,Arial,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+    .cd-btn:hover{background:var(--latte)}
+    .cd-btn:active{box-shadow:var(--sunken)}
     .cd-btn:disabled{opacity:.5;cursor:default}
     .cd-dialog .cd-say{margin:.6rem 0 0;color:var(--green)}
     .cd-say:empty{display:none}
-    .cd-dialog .cd-bad{color:var(--red)}`;
+    .cd-dialog .cd-bad{color:var(--red)}
+    @media(max-width:700px){.cd-btn{min-height:44px}}`;
 
   async function open(message = '') {
     if (!dialog) {
