@@ -189,6 +189,21 @@ test('delivery status shows for each person and updates by itself', async ({ pag
   await expect(page.locator('.cm-bounce-pill')).toHaveCount(1);
 });
 
+test('files on sent mail are listed and open', async ({ page }) => {
+  const app = await openWebmail(page, { sentFolder: [sentMail({
+    hasAttachments: true,
+    attachments: [{ id: 'f1', filename: 'photo.png', size: 2048 }, { id: '', filename: 'old.pdf', size: 0, gone: true }],
+  })] });
+  await app.folder('SENT');
+  await expect(app.items.first()).toContainText('File');
+  await app.items.first().click();
+  await expect(page.locator('span.cm-att-chip')).toHaveText(/old\.pdf\s+No longer available/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.locator('button.cm-att-chip', { hasText: 'photo.png' }).click();
+  await expect(app.el('prev-body').locator('img')).toHaveAttribute('src', 'https://files.test/photo.png');
+  expect(app.errors).toEqual([]);
+});
+
 test('signing out warns about drafts and clears this browser', async ({ page }) => {
   const app = await openWebmail(page, { signature: 'Me' });
   await app.compose('Unsent');

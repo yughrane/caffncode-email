@@ -1,4 +1,5 @@
 import { verifyUser, setCors, errorStatus } from './_lark.js';
+import { describeFiles } from './_attachments.js';
 
 const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://qjcnqslvoseyaabjjvkn.supabase.co';
@@ -138,6 +139,7 @@ export default async function handler(req, res) {
             subject: subject || '(no subject)',
             body_text: textContent,
             body_html: htmlContent,
+            attachments: describeFiles(attachments),
           }),
           signal: AbortSignal.timeout(2500),
         });

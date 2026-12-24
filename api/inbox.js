@@ -9,7 +9,7 @@ const SEARCH_TEXT = 4000;
 
 async function readSentMail(userId, token) {
   try {
-    const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?user_id=eq.${userId}&select=id,subject,from_name,from_email,to_recipients,cc_recipients,created_at,body_text&order=created_at.desc&limit=200`, {
+    const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?user_id=eq.${userId}&select=id,subject,from_name,from_email,to_recipients,cc_recipients,created_at,body_text,attachments&order=created_at.desc&limit=200`, {
       headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY }
     });
     if (!sRes.ok) return [];
@@ -29,8 +29,8 @@ async function readSentMail(userId, token) {
       labels: ['SENT'],
       snippet: (s.body_text || '').slice(0, 140),
       text: (s.body_text || '').slice(0, SEARCH_TEXT),
-      hasAttachments: false,
-      attachmentCount: 0,
+      hasAttachments: Boolean(s.attachments?.length),
+      attachmentCount: s.attachments?.length || 0,
       deliveries: deliveries[s.id] || [],
     }));
   } catch (err) {

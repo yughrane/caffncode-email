@@ -24,7 +24,9 @@ async function fakeFetch(address, options = {}) {
   if (url.includes('/profiles')) return json([{ id: 'user-1', mailbox: world.mailbox, display_name: 'Me' }]);
   if (url.includes('/email_deliveries')) return world.statusDown ? json({}, 500) : json([{ email_id: SENT_ID, recipient: 'a@example.com', status: 'delivered', detail: null }]);
   if (url.includes('/sent_emails') && method === 'DELETE') return json(world.deletedRows);
-  if (url.includes('/sent_emails')) return json([{ id: SENT_ID, subject: 's', created_at: '2027-01-01T00:00:00Z', to_recipients: ['a@example.com'], cc_recipients: [], body_text: 'b' }]);
+  if (url.includes('/sent_emails') && method === 'POST') { world.saved = JSON.parse(options.body); return json(null, 201); }
+  if (url.includes('/sent_emails')) return json(world.notMine ? [] : [{ id: SENT_ID, subject: 's', created_at: world.sentAt, attachments: world.savedFiles, to_recipients: ['a@example.com'], cc_recipients: [], body_text: 'b' }]);
+  if (url.includes('api.resend.com') && url.endsWith('/attachments')) return world.files ? json({ data: world.files }) : json({ message: 'restricted' }, 401);
   if (url.includes('api.resend.com')) { world.mail = JSON.parse(options.body); return json({ id: SENT_ID }); }
   if (url.includes('tenant_access_token')) return json({ code: 0, tenant_access_token: 't' });
   if (url.includes('batch_get') && world.inbox) return json({ code: 0, data: { messages: world.inbox } });
@@ -47,7 +49,7 @@ async function call(handler, { method = 'GET', headers = { authorization: 'Beare
 }
 
 test.beforeEach(() => {
-  world = { id: 'user-1', calls: [], signedIn: true, mailbox: 'me@caffncode.com', statusDown: false, deletedRows: [{ id: SENT_ID }], larkCode: 0, mail: null };
+  world = { id: 'user-1', calls: [], signedIn: true, mailbox: 'me@caffncode.com', statusDown: false, deletedRows: [{ id: SENT_ID }], larkCode: 0, mail: null, sentAt: new Date().toISOString(), savedFiles: null, files: [] };
   globalThis.fetch = fakeFetch;
   console.error = console.warn = () => {};
 });
@@ -111,6 +113,50 @@ test('sent mail carries its delivery status, and opens without it', async () => 
   const opened = await call(message, { query: { id: SENT_ID } });
   expect(opened.status).toBe(200);
   expect(opened.message.deliveries).toEqual([]);
+});
+
+test('sent mail remembers its files, and the list marks it', async () => {
+  const attachments = [{ filename: 'a.pdf', size: 12, contentType: 'application/pdf', content: 'eA==' }, { filename: 'no content' }];
+  await call(send, { method: 'POST', body: { to: 'a@example.com', html: 'x', attachments } });
+  expect(world.saved.attachments).toEqual([{ filename: 'a.pdf', size: 12, contentType: 'application/pdf' }]);
+  world.savedFiles = world.saved.attachments;
+  const { messages } = await call(inbox, { query: { folder: 'SENT' } });
+  expect(messages[0]).toMatchObject({ hasAttachments: true, attachmentCount: 1 });
+});
+
+test.describe('files on sent mail', () => {
+  const file = { id: 'f1', filename: 'a.pdf', size: 12, content_type: 'application/pdf', download_url: 'https://files.test/a' };
+  const saved = [{ filename: 'a.pdf', size: 12, contentType: 'application/pdf' }];
+  const open = async () => (await call(message, { query: { id: SENT_ID } })).message.attachments;
+  const download = (id) => call(message, { query: { id: SENT_ID, attachment_id: id } });
+
+  test('open from Resend, also for mail sent before files were remembered', async () => {
+    world.files = [file, { ...file, id: 'logo', content_disposition: 'inline', content_id: 'logo' }];
+    expect(await open()).toEqual([{ id: 'f1', filename: 'a.pdf', size: 12, contentType: 'application/pdf' }]);
+    expect((await download('f1')).downloadUrl).toBe('https://files.test/a');
+    expect((await download('other')).status).toBe(404);
+  });
+
+  test('keep their names when they cannot be opened', async () => {
+    world.savedFiles = saved;
+    world.files = null;
+    expect(await open()).toEqual([{ ...saved[0], id: '', gone: false }]);
+    world.sentAt = '2026-01-01T00:00:00Z';
+    expect(await open()).toEqual([{ ...saved[0], id: '', gone: true }]);
+  });
+
+  test('are not looked up for mail known to have none', async () => {
+    world.savedFiles = [];
+    expect(await open()).toEqual([]);
+    expect(world.calls.some((c) => c.includes('resend.com'))).toBe(false);
+  });
+
+  test('stay closed to people who cannot see the mail', async () => {
+    world.notMine = true;
+    world.files = [file];
+    expect((await download('f1')).downloadUrl).toBeUndefined();
+    expect(world.calls.some((c) => c.includes('resend.com'))).toBe(false);
+  });
 });
 
 test('delivery reports reach the database unchanged', async () => {

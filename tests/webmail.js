@@ -54,6 +54,7 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
       }
       case '/api/message': {
         await app.onMessage?.(url.searchParams.get('id'));
+        if (url.searchParams.get('attachment_id')) return reply({ downloadUrl: 'https://files.test/photo.png' });
         const message = [...app.inbox, ...app.sentFolder].find((m) => m.id === url.searchParams.get('id'));
         return reply({ message, messages: [message] });
       }

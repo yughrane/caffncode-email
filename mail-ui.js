@@ -157,6 +157,7 @@
   .cm-att-chip{display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;background:#fff;border:1.5px solid var(--cm-espresso);
       padding:4px 9px;box-shadow:2px 2px 0 var(--cm-latte);cursor:pointer;color:var(--cm-espresso);transition:all .1s}
   .cm-att-chip small{font-weight:400;color:var(--cm-mocha)}
+  .cm-att-chip.off,.cm-att-chip.off:hover,.cm-att-chip.off:active{background:none;box-shadow:none;cursor:default;opacity:.75}
   .cm-frame{width:100%;min-height:240px;border:0;display:block;background:#fff}
 
   /* Inline Quick Reply */
@@ -1249,6 +1250,9 @@
               <div class="cm-attach"${atts.length ? '' : ' hidden'}>
                 ${atts.map((a) => {
                   const isPreviewable = /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(a.filename || '') || /^(image\/|application\/pdf)/i.test(a.contentType || '');
+                  if (!a.id && a.gone !== undefined) {
+                    return `<span class="cm-att-chip off">${esc(a.filename)}${a.size ? ` <small>(${fmtBytes(a.size)})</small>` : ''} <small>${a.gone ? 'No longer available' : 'Can\'t be opened just now'}</small></span>`;
+                  }
                   return `<button type="button" class="cm-att-chip" data-att-msg="${esc(m.id)}" data-att-id="${esc(a.id)}" data-att-name="${esc(a.filename)}" data-att-prev="${isPreviewable ? '1' : '0'}">
                     ${esc(a.filename)}${a.size ? ` <small>(${fmtBytes(a.size)})</small>` : ''} <small>${isPreviewable ? 'View' : 'Download'}</small>
                   </button>`;
@@ -1345,7 +1349,7 @@
         if (st.opened.size > 50) st.opened.delete(st.opened.keys().next().value);
         if (before) {
           // Already on screen: draw it again only when something new came in
-          const news = (d) => JSON.stringify((d.messages || []).map((x) => [x.id, x.deliveries]));
+          const news = (d) => JSON.stringify((d.messages || []).map((x) => [x.id, x.deliveries, (x.attachments || []).map((a) => a.id)]));
           if (st.current === before.message && news(before) !== news(data)) show(data);
         } else if (st.openingId === id) {
           show(data);
