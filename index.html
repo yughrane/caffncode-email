@@ -8,6 +8,11 @@
   <link rel="stylesheet" href="/fonts/fonts.css"/>
   <script src="/vendor/supabase-2.121.0.js"></script>
   <script src="/mail-ui.js"></script>
+  <script src="/devices.js"></script>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="apple-touch-icon" href="/icons/icon-180.png"/>
+  <meta name="apple-mobile-web-app-title" content="CaffnCode Mail"/>
+  <meta name="theme-color" content="#2c1a0e"/>
   <style>
     *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
     :root{
@@ -44,7 +49,7 @@
     .btn-logout:hover{border-color:var(--caramel);color:var(--caramel)}
     @media(max-width:700px){
       nav{padding:0 1rem}
-      .nav-user,.nav-link{display:none}
+      .nav-user,.nav-link,.nav-logo .nav-badge{display:none}
       #login-screen{justify-content:center}
       .login-wrap{justify-content:center;width:100%;padding:1.5rem}
     }
@@ -75,6 +80,9 @@
     .btn-primary:disabled{opacity:0.5;transform:none;box-shadow:none;cursor:not-allowed}
     .error-box{background:var(--red-lt);border:2px solid var(--red);padding:10px 14px;font-size:0.72rem;color:var(--red);margin-bottom:1rem;display:none}
     .error-box.show{display:block}
+    .login-keep{display:flex;align-items:center;gap:8px;font-size:0.72rem;color:var(--espresso);margin-bottom:1rem;cursor:pointer}
+    .login-keep input{width:16px;height:16px;accent-color:var(--caramel);flex-shrink:0}
+    .login-keep small{color:var(--mocha);font-size:0.62rem;margin-left:4px}
     .login-foot{font-size:0.6rem;color:var(--steam);margin-top:1.2rem;line-height:1.7}
     .login-foot a{color:var(--caramel)}
     .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(253,246,240,0.3);border-top-color:var(--cream);border-radius:50%;animation:spin 0.7s linear infinite}
@@ -99,6 +107,7 @@
           <label for="login-password">Password</label>
           <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" required/>
         </div>
+        <label class="login-keep"><input type="checkbox" id="login-keep" checked/> <span>Keep me signed in <small>Trust this device</small></span></label>
         <div id="login-error" class="error-box"></div>
         <button class="btn-primary" id="login-btn" type="submit">Sign in ↗</button>
       </form>
@@ -130,6 +139,7 @@
     <div class="nav-right">
       <span class="nav-user">Signed in as <strong id="nav-username">-</strong></span>
       <a class="nav-link" href="https://admin.caffncode.com">Admin ↗</a>
+      <button class="btn-logout" onclick="CaffnDevices.open()">Notifications</button>
       <button class="btn-logout" onclick="logout()">Sign out</button>
     </div>
   </nav>
@@ -145,6 +155,7 @@
   const sharedAuthStorage = (() => {
     const isCaffnCode = /(^|\.)caffncode\.com$/i.test(location.hostname);
     const CHUNK_SIZE = 2800;
+    let renewedFor = '';
     function readCookieMap() {
       const map = {};
       (document.cookie || '').split(';').forEach(pair => {
@@ -153,10 +164,13 @@
       });
       return map;
     }
+    // Set while someone who did not tick "Keep me signed in" is signed in. It ends with the browser session.
+    const sessionOnly = () => isCaffnCode && readCookieMap().cn_session_only !== undefined;
     function setCookie(name, val, maxAge) {
       const domainAttr = isCaffnCode ? '; Domain=.caffncode.com' : '';
       const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = `${name}=${val}; Path=/${domainAttr}; Max-Age=${maxAge}; SameSite=Lax${secureAttr}`;
+      const ageAttr = maxAge === undefined ? '' : `; Max-Age=${maxAge}`;
+      document.cookie = `${name}=${val}; Path=/${domainAttr}${ageAttr}; SameSite=Lax${secureAttr}`;
     }
     return {
       getItem(key) {
@@ -173,18 +187,29 @@
         try { return localStorage.getItem(key); } catch { return null; }
       },
       setItem(key, value) {
-        try { localStorage.setItem(key, value); } catch {}
+        const forget = sessionOnly();
+        try { if (forget) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch {}
         if (isCaffnCode) {
           const enc = encodeURIComponent(value);
           const chunks = Math.ceil(enc.length / CHUNK_SIZE) || 1;
           for (let i = 0; i < chunks; i++) {
-            setCookie(`${key}.${i}`, enc.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE), 31536000);
+            setCookie(`${key}.${i}`, enc.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE), forget ? undefined : 31536000);
           }
           const map = readCookieMap();
           for (let i = chunks; map[`${key}.${i}`] !== undefined; i++) {
             setCookie(`${key}.${i}`, '', 0);
           }
         }
+      },
+      // Has to be called before signing in, because it decides how the session is stored
+      keepSignedIn(keep) {
+        if (isCaffnCode) setCookie('cn_session_only', keep ? '' : '1', keep ? 0 : undefined);
+      },
+      // Safari forgets cookies written by scripts after 7 days without a visit, so the server sends them again
+      renew(session) {
+        if (!isCaffnCode || !session || session.access_token === renewedFor || sessionOnly()) return;
+        renewedFor = session.access_token;
+        fetch('/api/keep-signed-in', { method: 'POST' }).catch(() => { renewedFor = ''; });
       },
       removeItem(key) {
         try { localStorage.removeItem(key); } catch {}
@@ -279,9 +304,11 @@
         getToken,
         onUnauthorized: handleSessionExpired,
         onUnreadChange(count) {
+          CaffnDevices.showCount(count);
           document.title = count > 0 ? `(${count}) Mail · CaffnCode` : 'Mail · CaffnCode';
         },
       });
+      CaffnDevices.start({ sb, getToken, userId: session.user.id, app: mailApp });
     }
   }
 
@@ -305,6 +332,7 @@
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> Signing in…';
     try {
+      sharedAuthStorage.keepSignedIn(document.getElementById('login-keep').checked);
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
       await showApp(data.session);
@@ -319,7 +347,8 @@
 
   async function logout() {
     if (!CaffnMail.confirmSignOut()) return;
-    await sb.auth.signOut();
+    await CaffnDevices.forget();
+    await sb.auth.signOut({ scope: 'local' }); // other devices stay signed in
     if (mailApp) { mailApp.destroy(); mailApp = null; }
     CaffnMail.clearLocal();
     showLogin();
@@ -357,6 +386,7 @@
       showLogin(err.message);
     }
     sb.auth.onAuthStateChange((event, session) => {
+      sharedAuthStorage.renew(session);
       if (event === 'SIGNED_OUT') showLogin();
       else if (session && !mailApp) showApp(session);
     });

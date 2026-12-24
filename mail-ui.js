@@ -832,6 +832,7 @@
         $('mailbox').textContent = st.mailbox || '-';
         $('c-from').value = st.displayName ? `${st.displayName} <${st.mailbox}>` : st.mailbox;
 
+        st.folderCounts = JSON.stringify((data.folders || []).map((f) => [f.id, f.unreadCount]));
         let inboxUnread = 0;
         (data.folders || []).forEach((f) => {
           if (f.id === 'INBOX') inboxUnread = f.unreadCount || 0;
@@ -2291,18 +2292,27 @@
     };
     window.addEventListener('beforeunload', onBeforeUnload);
 
-    // ── Live 30s Background Poll ──
-    const pollId = setInterval(async () => {
-      if (document.visibilityState !== 'visible' || root.offsetParent === null) return;
+    // ── Live background check ──
+    // Lark's free plan allows 10,000 requests a month, so this asks for the folder counts (one request)
+    // and reloads the list (two more) only when they changed, or every tenth time in case it missed something.
+    let checks = 0;
+    async function checkMail(reload) {
       const prevTopId = st.msgs[0]?.id;
+      const prevCounts = st.folderCounts;
       await loadFolders();
+      if (!reload && st.folderCounts === prevCounts) return;
       if (!st.selected.size && !st.pageToken && !st.search && (st.folder === 'INBOX' || st.folder === 'SPAM')) {
         await loadMessages(false, true);
         if (prevTopId && st.msgs[0]?.id && st.msgs[0].id !== prevTopId && st.msgs[0].unread) {
           toast('📬 New mail arrived');
         }
       }
-    }, 30000);
+    }
+    const pollId = setInterval(() => {
+      if (document.visibilityState !== 'visible' || root.offsetParent === null) return;
+      checks += 1;
+      checkMail(checks % 10 === 0);
+    }, 60000);
 
     // ── Boot ──
     loadFolders().then((ok) => { if (ok) loadContacts(); });
@@ -2310,6 +2320,8 @@
 
     return {
       refresh() { loadFolders(); loadMessages(); },
+      checkMail: () => checkMail(true),
+      open: openMessage,
       compose: openCompose,
       destroy() {
         // Stop a running search, which would draw into a page that is gone

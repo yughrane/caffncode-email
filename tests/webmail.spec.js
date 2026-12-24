@@ -365,3 +365,25 @@ test.describe('waiting less', () => {
     await expect(app.items).not.toHaveClass(/unread/);
   });
 });
+
+test('the background check reloads the list only when something changed', async ({ page }) => {
+  await page.clock.install();
+  let lists = 0;
+  let unread = 1;
+  const app = await openWebmail(page);
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { success: true, email: 'me@caffncode.com', folders: [{ id: 'INBOX', unreadCount: unread }] } }));
+  app.onInbox = () => { lists += 1; };
+  await page.evaluate(() => window.app.checkMail());
+  await expect.poll(() => lists).toBe(1);
+
+  const quiet = page.waitForResponse('**/api/folders');
+  await page.clock.runFor(60_000);
+  await quiet;
+  expect(lists).toBe(1);
+
+  unread = 2;
+  app.inbox.unshift(mail({ id: 'm2', subject: 'Second' }));
+  await page.clock.runFor(60_000);
+  await expect(app.items).toHaveCount(2);
+  expect(lists).toBe(2);
+});
