@@ -4,30 +4,43 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 // Opens the webmail page with a stand-in for Supabase. `refresh` is what renewing the session does.
-async function openPage(page, { expiresIn = -10, refresh }) {
+async function openPage(page, { expiresIn = -10, refresh, site = 'https://email.test/', rpc = {}, push = {} }) {
+  const calls = [];
+  page.calls = calls;
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', path: `${root}index.html` });
-    if (url.pathname === '/mail-ui.js') return route.fulfill({ contentType: 'text/javascript', path: `${root}mail-ui.js` });
+    if (['/mail-ui.js', '/devices.js'].includes(url.pathname)) return route.fulfill({ contentType: 'text/javascript', path: root + url.pathname });
+    if (url.pathname.startsWith('/api/')) calls.push(`${route.request().method()} ${url.pathname}${url.search}`);
+    if (url.pathname === '/api/push') return route.fulfill({ json: { success: true, publicKey: 'k', mailbox: 'me@caffncode.com', connected: false, connectUrl: 'https://lark.test/', ...push } });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { success: true, folders: [], messages: [], contacts: [] } });
     return route.fulfill({ contentType: 'text/javascript', body: '' });
   });
-  await page.addInitScript(([seconds, outcome]) => {
+  await page.addInitScript(([seconds, outcome, answers]) => {
+    window.asked = [];
     const session = { access_token: 'old', expires_at: Math.floor(Date.now() / 1000) + seconds, user: { id: 'me', email: 'me@caffncode.com' } };
     const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: null }) };
     window.supabase = {
-      createClient: () => ({
+      createClient: (url, key, options) => { window.authOptions = options.auth; return {
         from: () => query,
+        rpc: async (name, args) => { window.asked.push([name, args]); return { data: answers[name] ?? null }; },
         auth: {
-          getSession: async () => ({ data: { session: seconds > 0 ? session : null } }),
+          getSession: async () => ({ data: { session: seconds > 0 || window.justSignedIn ? session : null } }),
           refreshSession: async () => ({ data: {}, error: { name: outcome } }),
-          signOut: async () => { window.signedOut = true; },
+          signOut: async (how) => { window.signedOut = true; window.signOutScope = how?.scope; },
+          signInWithPassword: async () => {
+            const { storage, storageKey } = window.authOptions;
+            window.justSignedIn = true;
+            session.expires_at += 4000;
+            storage.setItem(storageKey, JSON.stringify(session));
+            return { data: { session } };
+          },
           onAuthStateChange(listener) { window.authChanged = () => listener('TOKEN_REFRESHED', session); },
         },
-      }),
+      }; },
     };
-  }, [expiresIn, refresh]);
-  await page.goto('https://email.test/');
+  }, [expiresIn, refresh, rpc]);
+  await page.goto(site);
 }
 
 test('a network failure keeps you signed in, and the app opens when it is back', async ({ page }) => {
@@ -47,4 +60,70 @@ test('a session that is really over signs you out', async ({ page }) => {
   await openPage(page, { expiresIn: 40, refresh: 'AuthApiError' });
   await expect(page.locator('#login-error')).toContainText('expired');
   expect(await page.evaluate(() => window.signedOut)).toBe(true);
+});
+
+const AUTH = 'sb-qjcnqslvoseyaabjjvkn-auth-token';
+async function signIn(page, keep) {
+  await page.fill('#login-username', 'me');
+  await page.fill('#login-password', 'x');
+  await page.setChecked('#login-keep', keep);
+  await page.click('#login-btn');
+  await expect(page.locator('#mail-app')).toBeVisible();
+  return (await page.context().cookies()).find((c) => c.name === `${AUTH}.0`);
+}
+
+test('a trusted device stays signed in for a year, and the server renews that', async ({ page }) => {
+  await openPage(page, { refresh: 'none', site: 'https://email.caffncode.com/' });
+  const cookie = await signIn(page, true);
+  expect(cookie.expires * 1000).toBeGreaterThan(Date.now() + 300 * 86400e3);
+  await page.evaluate(() => { window.authChanged(); window.authChanged(); });
+  await expect.poll(() => page.calls.filter((c) => c === 'POST /api/keep-signed-in').length).toBe(1);
+});
+
+test('without "Keep me signed in" the session ends with the browser', async ({ page }) => {
+  await openPage(page, { refresh: 'none', site: 'https://email.caffncode.com/' });
+  const cookie = await signIn(page, false);
+  expect(cookie.expires).toBe(-1);
+  expect(await page.evaluate((key) => localStorage.getItem(key), AUTH)).toBeNull();
+  await page.evaluate(() => window.authChanged());
+  expect(page.calls).not.toContain('POST /api/keep-signed-in');
+});
+
+test('signing out leaves other devices signed in', async ({ page }) => {
+  await openPage(page, { expiresIn: 4000 });
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('#login-screen')).toBeVisible();
+  expect(await page.evaluate(() => window.signOutScope)).toBe('local');
+});
+
+test('the device list can sign out another device', async ({ page }) => {
+  const agent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15';
+  const devices = [
+    { id: 'a', user_agent: agent, last_used_at: '2027-01-01T00:00:00Z', notifications: false, this_device: true },
+    { id: 'b', user_agent: '<img src=x>iPhone', last_used_at: '2027-01-01T00:00:00Z', notifications: true, this_device: false },
+  ];
+  await openPage(page, { expiresIn: 4000, rpc: { my_devices: devices, sign_out_device: true } });
+  await page.getByRole('button', { name: 'Notifications' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Mac · Safari');
+  await expect(dialog).toContainText('notifications on');
+  await expect(dialog.getByRole('link', { name: 'Connect Lark' })).toHaveAttribute('href', 'https://lark.test/');
+  await expect(dialog.locator('details')).toHaveCount(0); // only super admins get the setup steps
+  await dialog.getByRole('button', { name: 'Sign out' }).click();
+  await expect(dialog).toContainText('Signed out.');
+  expect(await page.evaluate(() => window.asked)).toContainEqual(['sign_out_device', { p_id: 'b' }]);
+});
+
+test('an iPhone is told to add the site to its Home Screen', async ({ browser }) => {
+  const page = await browser.newPage({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)', viewport: { width: 390, height: 800 } });
+  await openPage(page, { expiresIn: 4000 });
+  await page.getByRole('button', { name: 'Notifications' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Add to Home Screen');
+  await page.close();
+});
+
+test('a tapped notification opens its mail', async ({ page }) => {
+  await openPage(page, { expiresIn: 4000, site: 'https://email.test/?mail=m%2B1' });
+  await expect.poll(() => page.calls.some((c) => c.startsWith('GET /api/message?id=m%2B1'))).toBe(true);
+  expect(page.url()).toBe('https://email.test/');
 });
