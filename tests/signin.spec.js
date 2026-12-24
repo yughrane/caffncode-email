@@ -48,3 +48,11 @@ test('a session that is really over signs you out', async ({ page }) => {
   await expect(page.locator('#login-error')).toContainText('expired');
   expect(await page.evaluate(() => window.signedOut)).toBe(true);
 });
+
+test('CaffnCode is credited on the sign-in page', async ({ page }) => {
+  await openPage(page, { refresh: 'AuthApiError' });
+  const credit = page.locator('.cc-credit');
+  await expect(credit).toBeVisible();
+  await expect(credit).toHaveAttribute('aria-label', 'Designed by caffncode.com');
+  await expect(credit).toHaveAttribute('href', 'https://caffncode.com');
+});
