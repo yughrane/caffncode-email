@@ -136,3 +136,18 @@ test('a tapped notification opens its mail', async ({ page }) => {
   await expect.poll(() => page.calls.some((c) => c.startsWith('GET /api/message?id=m%2B1'))).toBe(true);
   expect(page.url()).toBe('https://email.test/');
 });
+
+test('the privacy notice is linked at sign-in and inside, and notifications say what they show', async ({ page }) => {
+  const notice = 'https://caffncode.com/privacy/team';
+  await openPage(page, { refresh: 'AuthApiError' });
+  await expect(page.locator(`#login-screen a[href="${notice}"]`)).toBeVisible();
+  await expect(page.locator('#login-screen')).toContainText('up to a year');
+
+  await openPage(page, { expiresIn: 4000 });
+  // Chromium without a screen reports notifications as blocked
+  await page.evaluate(() => Object.defineProperty(Notification, 'permission', { value: 'default' }));
+  await page.getByRole('button', { name: 'Notifications' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('locked screen');
+  await expect(dialog.getByRole('link', { name: 'How we use your data' })).toHaveAttribute('href', notice);
+});

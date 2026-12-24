@@ -118,7 +118,9 @@
     if (Notification.permission === 'denied') {
       return [text('Notifications are blocked. Allow them for email.caffncode.com in your browser’s or phone’s notification settings, then open this again.')];
     }
-    return [text('Get told about new mail on this device, even when the webmail is closed.'), button('Turn on', doing(turnOn))];
+    return [text('Get told about new mail on this device, even when the webmail is closed.'),
+      text('Notifications show who wrote and the subject, and can appear on your locked screen. You can turn them off here at any time.'),
+      button('Turn on', doing(turnOn))];
   }
 
   function larkPart() {
@@ -203,7 +205,9 @@
         el('p', { className: 'cd-say', role: 'status' }),
         el('h3', { textContent: 'Notifications' }), section('push'),
         el('h3', { textContent: 'New mail from Lark' }), section('lark'),
-        el('h3', { textContent: 'Signed-in devices' }), section('devices'));
+        el('h3', { textContent: 'Signed-in devices' }), section('devices'),
+        el('h3', { textContent: 'Privacy' }),
+        el('a', { href: 'https://caffncode.com/privacy/team', target: '_blank', rel: 'noopener', textContent: 'How we use your data', style: 'color:var(--mocha)' }));
       document.body.append(dialog);
     }
     if (!dialog.open) dialog.showModal();
