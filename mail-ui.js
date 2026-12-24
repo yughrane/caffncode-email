@@ -30,36 +30,32 @@
   /* ── Sidebar Folders ── */
   .cm-folders{background:var(--cm-foam);border-right:2px solid var(--cm-espresso);padding:1.1rem 0 0;display:flex;flex-direction:column;min-height:0}
   .cm-compose{margin:0 .9rem .9rem;background:var(--cm-espresso);color:var(--cm-cream);border:none;padding:10px 12px;
-      font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;box-shadow:4px 4px 0 var(--cm-caramel);
+      font-weight:700;font-size:0.82rem;box-shadow:4px 4px 0 var(--cm-caramel);
       cursor:pointer;transition:all .12s;display:flex;align-items:center;justify-content:space-between}
-  .cm-compose kbd{font-size:.55rem;opacity:.65;background:rgba(255,255,255,.12);padding:1px 5px;font-family:inherit}
-  .cm-compose:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--cm-caramel)}
-  .cm-compose:active{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--cm-caramel)}
-  .cm-section{font-size:.55rem;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:var(--cm-steam);padding:0 1rem;margin:.3rem 0}
+  .cm-compose kbd{font-size:0.75rem;opacity:.65;background:rgba(255,255,255,.12);padding:1px 5px;font-family:inherit}
+  .cm-section{font-size:0.75rem;font-weight:700;color:var(--cm-mocha);padding:0 1rem;margin:.3rem 0}
   .cm-folder-list{flex:1;overflow-y:auto}
-  .cm-folder{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 1rem;font-size:.72rem;
+  .cm-folder{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 1rem;font-size:0.85rem;
       color:var(--cm-mocha);cursor:pointer;border-left:3px solid transparent;transition:all .12s;user-select:none}
   .cm-folder:hover{background:var(--cm-latte);color:var(--cm-espresso)}
   .cm-folder.active{background:var(--cm-cream);color:var(--cm-caramel);border-left-color:var(--cm-caramel);font-weight:700}
-  .cm-badge{font-size:.55rem;font-weight:700;background:var(--cm-caramel);color:var(--cm-espresso);padding:1px 6px;box-shadow:2px 2px 0 var(--cm-espresso)}
+  .cm-badge{font-size:0.75rem;font-weight:700;background:var(--cm-caramel);color:var(--cm-espresso);padding:1px 6px;box-shadow:2px 2px 0 var(--cm-espresso)}
   .cm-badge.subtle{background:var(--cm-latte);box-shadow:none}
   .cm-side-tools{display:flex;gap:6px;padding:.55rem .9rem;border-top:1.5px dashed rgba(44,26,14,.18)}
-  .cm-side-btn{flex:1;background:var(--cm-cream);border:1.5px solid var(--cm-espresso);padding:5px 6px;font-size:.56rem;font-weight:700;
-      text-transform:uppercase;letter-spacing:.06em;cursor:pointer;color:var(--cm-espresso);transition:all .12s;text-align:center}
+  .cm-side-btn{flex:1;background:var(--cm-cream);border:1.5px solid var(--cm-espresso);padding:5px 6px;font-size:0.75rem;font-weight:700;cursor:pointer;color:var(--cm-espresso);transition:all .12s;text-align:center}
   .cm-side-btn:hover{background:var(--cm-latte)}
-  .cm-mailbox{padding:.65rem 1rem;border-top:2px solid var(--cm-espresso);font-size:.6rem;color:var(--cm-mocha);word-break:break-all;line-height:1.5}
-  .cm-mailbox strong{display:block;color:var(--cm-caramel);font-size:.52rem;text-transform:uppercase;letter-spacing:.14em}
+  .cm-mailbox{padding:.65rem 1rem;border-top:2px solid var(--cm-espresso);font-size:0.78rem;color:var(--cm-mocha);word-break:break-all;line-height:1.5}
+  .cm-mailbox strong{display:block;color:var(--cm-caramel);font-size:0.75rem;}
 
   /* ── Message List Pane ── */
   .cm-list{border-right:2px solid var(--cm-espresso);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;background:var(--cm-cream)}
   .cm-list-head{display:flex;align-items:center;gap:5px;padding:.75rem .75rem .65rem;border-bottom:1.5px solid var(--cm-espresso);background:var(--cm-foam);min-width:0}
   .cm-chk-all{width:14px;height:14px;accent-color:var(--cm-caramel);cursor:pointer;flex-shrink:0}
   .cm-list-title{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:900;font-size:1rem;letter-spacing:-.03em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cm-count{font-size:.56rem;background:var(--cm-latte);padding:2px 6px;font-weight:700;flex-shrink:0}
-  .cm-btn.cm-mark-all{padding:3px 6px;font-size:.52rem;white-space:nowrap;margin-left:auto;display:inline-flex;align-items:center;gap:3px;box-shadow:1px 1px 0 var(--cm-latte);flex-shrink:0}
-  .cm-icon-btn{background:transparent;border:2px solid var(--cm-espresso);width:28px;height:28px;cursor:pointer;font-size:.8rem;
+  .cm-count{font-size:0.75rem;background:var(--cm-latte);padding:2px 6px;font-weight:700;flex-shrink:0}
+  .cm-btn.cm-mark-all{padding:3px 6px;font-size:0.75rem;white-space:nowrap;margin-left:auto;display:inline-flex;align-items:center;gap:3px;box-shadow:1px 1px 0 var(--cm-latte);flex-shrink:0}
+  .cm-icon-btn{background:transparent;border:2px solid var(--cm-espresso);width:28px;height:28px;cursor:pointer;font-size:0.88rem;
       display:inline-flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--cm-latte);transition:all .12s;color:var(--cm-espresso);flex-shrink:0}
-  .cm-icon-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--cm-caramel)}
   .cm-icon-btn.spin{animation:cmspin .8s linear infinite}
   @keyframes cmspin{to{transform:rotate(360deg)}}
 
@@ -67,21 +63,20 @@
   .cm-search-bar{padding:.55rem .8rem;border-bottom:1.5px solid var(--cm-espresso);background:var(--cm-cream);display:flex;flex-direction:column;gap:6px}
   .cm-search-wrap{display:flex;align-items:center;gap:6px;border:1.5px solid var(--cm-espresso);background:#fff;padding:4px 8px}
   .cm-search-wrap:focus-within{border-color:var(--cm-caramel);box-shadow:2px 2px 0 var(--cm-latte)}
-  .cm-search-ic{font-size:.72rem;opacity:.6}
-  .cm-search-in{flex:1;border:0;outline:0;background:transparent;font-size:.72rem;color:var(--cm-espresso);min-width:0}
-  .cm-search-clear{border:0;background:none;cursor:pointer;font-size:.72rem;color:var(--cm-steam);padding:0 2px}
+  .cm-search-in{flex:1;border:0;outline:0;background:transparent;font-size:0.85rem;color:var(--cm-espresso);min-width:0}
+  .cm-search-clear{border:0;background:none;cursor:pointer;font-size:0.85rem;color:var(--cm-mocha);padding:0 2px}
   .cm-filters{display:flex;gap:5px;flex-wrap:wrap}
-  .cm-fchip{border:1.5px solid rgba(44,26,14,.28);background:transparent;color:var(--cm-mocha);padding:2px 8px;font-size:.56rem;
-      font-weight:700;text-transform:uppercase;letter-spacing:.07em;cursor:pointer;transition:all .1s}
+  .cm-fchip{border:1.5px solid rgba(44,26,14,.28);background:transparent;color:var(--cm-mocha);padding:2px 8px;font-size:0.75rem;
+      font-weight:700;cursor:pointer;transition:all .1s}
   .cm-fchip:hover{border-color:var(--cm-espresso);color:var(--cm-espresso)}
   .cm-fchip.on{background:var(--cm-espresso);color:var(--cm-cream);border-color:var(--cm-espresso)}
 
   /* Bulk Action Bar */
   .cm-bulk{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:.5rem .8rem;background:var(--cm-espresso);color:var(--cm-cream);border-bottom:2px solid var(--cm-caramel)}
   .cm-bulk[hidden]{display:none}
-  .cm-bulk-cnt{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--cm-caramel);margin-right:auto}
+  .cm-bulk-cnt{font-size:0.78rem;font-weight:700;color:var(--cm-caramel);margin-right:auto}
   .cm-bulk button{background:rgba(255,255,255,.1);color:var(--cm-cream);border:1px solid rgba(255,255,255,.25);padding:3px 7px;
-      font-size:.55rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
+      font-size:0.75rem;font-weight:700;cursor:pointer}
   .cm-bulk button:hover{background:var(--cm-caramel);color:var(--cm-espresso);border-color:var(--cm-caramel)}
   .cm-bulk button.danger:hover{background:var(--cm-red);color:#fff;border-color:var(--cm-red)}
 
@@ -94,45 +89,43 @@
   .cm-item.selected{background:rgba(200,121,65,.12)}
   .cm-item-left{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:2px;flex-shrink:0}
   .cm-chk{width:13px;height:13px;accent-color:var(--cm-caramel);cursor:pointer;margin:0}
-  .cm-star{border:0;background:none;padding:0;cursor:pointer;font-size:.88rem;line-height:1;color:rgba(44,26,14,.28);transition:transform .1s,color .1s}
+  .cm-star{border:0;background:none;padding:0;cursor:pointer;font-size:0.88rem;line-height:1;color:rgba(44,26,14,.28);transition:transform .1s,color .1s}
   .cm-star:hover{transform:scale(1.2);color:var(--cm-caramel)}
   .cm-star.on{color:var(--cm-caramel)}
   .cm-item-body{flex:1;min-width:0}
   .cm-item-top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px}
-  .cm-from{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cm-mocha)}
-  .cm-date{font-size:.58rem;color:var(--cm-steam);white-space:nowrap;flex-shrink:0}
-  .cm-subj{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
-  .cm-snip{font-size:.63rem;color:var(--cm-steam);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-  .cm-draft-pill{display:inline-block;background:var(--cm-caramel);color:var(--cm-espresso);font-size:.5rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:1px 5px;margin-right:5px;vertical-align:middle}
+  .cm-from{font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cm-mocha)}
+  .cm-date{font-size:0.75rem;color:var(--cm-mocha);white-space:nowrap;flex-shrink:0}
+  .cm-subj{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:0.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+  .cm-snip{font-size:0.78rem;color:var(--cm-mocha);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .cm-draft-pill{display:inline-block;background:var(--cm-caramel);color:var(--cm-espresso);font-size:0.75rem;font-weight:700;padding:1px 5px;margin-right:5px;vertical-align:middle}
   .cm-item.unread .cm-from{color:var(--cm-espresso);font-weight:700}
   .cm-item.unread .cm-subj{font-weight:900}
   .cm-item.unread .cm-from::before{content:'';display:inline-block;width:7px;height:7px;background:var(--cm-caramel);box-shadow:1px 1px 0 var(--cm-espresso);margin-right:6px;vertical-align:middle}
-  .cm-state{padding:2.5rem 1.2rem;text-align:center;font-size:.7rem;color:var(--cm-steam);line-height:1.8}
-  .cm-early{padding:0 1.2rem 1.2rem;font-size:.8rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+  .cm-state{padding:2.5rem 1.2rem;text-align:center;font-size:0.82rem;color:var(--cm-mocha);line-height:1.8}
+  .cm-early{padding:0 1.2rem 1.2rem;font-size:0.88rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
   .cm-state.err{color:var(--cm-red)}
   .cm-more{display:block;width:calc(100% - 1.6rem);margin:.8rem;background:transparent;border:2px solid var(--cm-espresso);padding:7px;
-      font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;box-shadow:2px 2px 0 var(--cm-latte)}
+      font-size:0.78rem;font-weight:700;cursor:pointer;box-shadow:2px 2px 0 var(--cm-latte)}
   .cm-more:hover{background:var(--cm-foam)}
 
   /* ── Reading Pane ── */
   .cm-view{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--cm-cream)}
-  .cm-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--cm-steam);font-size:.7rem;padding:1.5rem;text-align:center}
+  .cm-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--cm-mocha);font-size:0.82rem;padding:1.5rem;text-align:center}
   .cm-empty-mark{width:48px;height:48px;border:2px solid var(--cm-latte);display:flex;align-items:center;justify-content:center;font-size:1.35rem;box-shadow:4px 4px 0 var(--cm-latte)}
-  .cm-empty-hint{font-size:.58rem;opacity:.75;margin-top:4px}
-  .cm-empty-hint kbd{border:1px solid var(--cm-latte);background:var(--cm-foam);padding:1px 5px;font-size:.55rem;color:var(--cm-mocha)}
+  .cm-empty-hint{font-size:0.75rem;opacity:.75;margin-top:4px}
+  .cm-empty-hint kbd{border:1px solid var(--cm-latte);background:var(--cm-foam);padding:1px 5px;font-size:0.75rem;color:var(--cm-mocha)}
   .cm-msg{display:flex;flex-direction:column;flex:1;min-height:0}
   .cm-msg[hidden]{display:none}
   .cm-msg-head{padding:.9rem 1.2rem .8rem;border-bottom:2px solid var(--cm-espresso);background:var(--cm-foam);flex-shrink:0}
   .cm-msg-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.7rem;align-items:center}
-  .cm-btn{background:transparent;color:var(--cm-espresso);border:2px solid var(--cm-espresso);padding:5px 10px;font-weight:700;font-size:.58rem;
-      text-transform:uppercase;letter-spacing:.08em;cursor:pointer;box-shadow:2px 2px 0 var(--cm-latte);transition:all .12s;display:inline-flex;align-items:center;gap:4px}
-  .cm-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--cm-caramel)}
+  .cm-btn{background:transparent;color:var(--cm-espresso);border:2px solid var(--cm-espresso);padding:5px 10px;font-weight:700;font-size:0.75rem;cursor:pointer;box-shadow:2px 2px 0 var(--cm-latte);transition:all .12s;display:inline-flex;align-items:center;gap:4px}
   .cm-btn.accent{background:var(--cm-caramel);color:var(--cm-espresso)}
   .cm-btn.danger{background:var(--cm-red);border-color:var(--cm-red);color:#fff;box-shadow:2px 2px 0 rgba(139,26,26,.35)}
   .cm-btn.back{display:none}
   .cm-subj-row{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
   .cm-msg-subj{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:-.03em;line-height:1.2;word-break:break-word;flex:1}
-  .cm-thread-pill{font-size:.56rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:var(--cm-latte);padding:3px 8px;border:1.5px solid var(--cm-espresso);white-space:nowrap;cursor:pointer}
+  .cm-thread-pill{font-size:0.75rem;font-weight:700;background:var(--cm-latte);padding:3px 8px;border:1.5px solid var(--cm-espresso);white-space:nowrap;cursor:pointer}
 
   /* Thread Scroll Area */
   .cm-thread-scroll{flex:1;overflow-y:auto;padding:.9rem 1.1rem;display:flex;flex-direction:column;gap:.8rem;min-height:0}
@@ -140,37 +133,36 @@
   .cm-tcard-head{display:flex;align-items:center;gap:10px;padding:.65rem .9rem;background:var(--cm-foam);cursor:pointer;user-select:none;border-bottom:1.5px solid var(--cm-espresso)}
   .cm-tcard.collapsed .cm-tcard-head{border-bottom:0;background:var(--cm-cream)}
   .cm-tcard.collapsed .cm-tcard-body{display:none}
-  .cm-imgbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.5rem .9rem;font-size:.72rem;background:var(--cm-cream);border-bottom:1.5px dashed rgba(44,26,14,.18)}
+  .cm-imgbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.5rem .9rem;font-size:0.85rem;background:var(--cm-cream);border-bottom:1.5px dashed rgba(44,26,14,.18)}
   .cm-imgbar[hidden]{display:none}
   .cm-imgbar button{font:inherit;font-weight:700;padding:.3rem .6rem;border:1.5px solid #2c1a0e;background:#fff;color:#2c1a0e;cursor:pointer}
   .cm-editor img[data-cm-src]{display:inline-block;min-width:24px;min-height:24px;border:1px dashed #c87941}
   .cm-avatar{width:34px;height:34px;flex-shrink:0;border:2px solid var(--cm-espresso);background:var(--cm-latte);display:flex;align-items:center;justify-content:center;
-      font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:900;color:var(--cm-espresso);font-size:.9rem}
-  .cm-bounce-pill{display:inline-block;background:#8b1a1a;color:#fff;font-size:.5rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:1px 5px;margin-right:5px;vertical-align:middle}
-  .cm-deliv{border-bottom:1px dashed var(--cm-latte);padding:8px 14px;font-size:.64rem;line-height:1.6}
+      font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:900;color:var(--cm-espresso);font-size:0.9rem}
+  .cm-bounce-pill{display:inline-block;background:#8b1a1a;color:#fff;font-size:0.75rem;font-weight:700;padding:1px 5px;margin-right:5px;vertical-align:middle}
+  .cm-deliv{border-bottom:1px dashed var(--cm-latte);padding:8px 14px;font-size:0.78rem;line-height:1.6}
   .cm-deliv ul{list-style:none;margin:0;padding:0}
   .cm-deliv li{overflow-wrap:anywhere}
   .cm-deliv .bad{color:#8b1a1a;font-weight:700}
   .cm-deliv p{margin:4px 0 0;color:var(--cm-mocha)}
-  .cm-meta-text{flex:1;min-width:0;font-size:.64rem;line-height:1.45}
-  .cm-meta-text b{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:.84rem;font-weight:800}
-  .cm-meta-text span{color:var(--cm-steam);word-break:break-all}
-  .cm-tcard-snip{font-size:.64rem;color:var(--cm-steam);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+  .cm-meta-text{flex:1;min-width:0;font-size:0.78rem;line-height:1.45}
+  .cm-meta-text b{font-family:'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:0.84rem;font-weight:800}
+  .cm-meta-text span{color:var(--cm-mocha);word-break:break-all}
+  .cm-tcard-snip{font-size:0.78rem;color:var(--cm-mocha);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
   .cm-tcard.collapsed .cm-tcard-snip{display:block}
   .cm-tcard.collapsed .cm-tcard-recips{display:none}
-  .cm-meta-date{font-size:.58rem;color:var(--cm-mocha);white-space:nowrap;flex-shrink:0}
+  .cm-meta-date{font-size:0.75rem;color:var(--cm-mocha);white-space:nowrap;flex-shrink:0}
   .cm-attach{display:flex;gap:6px;flex-wrap:wrap;padding:.55rem .9rem;background:var(--cm-cream);border-bottom:1.5px dashed rgba(44,26,14,.18)}
   .cm-attach[hidden]{display:none}
-  .cm-att-chip{display:inline-flex;align-items:center;gap:6px;font-size:.62rem;font-weight:700;background:#fff;border:1.5px solid var(--cm-espresso);
+  .cm-att-chip{display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;background:#fff;border:1.5px solid var(--cm-espresso);
       padding:4px 9px;box-shadow:2px 2px 0 var(--cm-latte);cursor:pointer;color:var(--cm-espresso);transition:all .1s}
-  .cm-att-chip:hover{background:var(--cm-latte);transform:translate(-1px,-1px)}
-  .cm-att-chip small{font-weight:400;color:var(--cm-steam)}
+  .cm-att-chip small{font-weight:400;color:var(--cm-mocha)}
   .cm-frame{width:100%;min-height:240px;border:0;display:block;background:#fff}
 
   /* Inline Quick Reply */
   .cm-qreply{border-top:2px solid var(--cm-espresso);background:var(--cm-foam);padding:.65rem 1.1rem;flex-shrink:0}
   .cm-qreply-row{display:flex;gap:8px;align-items:flex-end}
-  .cm-qreply textarea{flex:1;border:1.5px solid var(--cm-espresso);background:#fff;padding:9px 11px;font-size:.74rem;line-height:1.4;color:var(--cm-espresso);
+  .cm-qreply textarea{flex:1;border:1.5px solid var(--cm-espresso);background:#fff;padding:9px 11px;font-size:0.85rem;line-height:1.4;color:var(--cm-espresso);
       resize:none;height:38px;max-height:120px;outline:none;transition:height .15s,border-color .15s}
   .cm-qreply textarea:focus{height:72px;border-color:var(--cm-caramel)}
 
@@ -188,65 +180,63 @@
   .cm-card-body{padding:.4rem 1.25rem 1rem;overflow-y:auto;display:flex;flex-direction:column;gap:.65rem}
   .cm-field{display:flex;flex-direction:column;gap:4px;position:relative}
   .cm-field-top{display:flex;justify-content:space-between;align-items:center}
-  .cm-field label{font-size:.56rem;text-transform:uppercase;letter-spacing:.12em;color:var(--cm-mocha);font-weight:700}
+  .cm-field label{font-size:0.75rem;color:var(--cm-mocha);font-weight:700}
   .cm-cc-toggles{display:flex;gap:8px}
-  .cm-link-btn{border:0;background:none;color:var(--cm-caramel);font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;padding:0}
+  .cm-link-btn{border:0;background:none;color:var(--cm-caramel);font-size:0.75rem;font-weight:700;cursor:pointer;padding:0}
   .cm-link-btn:hover{text-decoration:underline}
   .cm-field input,.cm-field select,.cm-field textarea{border:2px solid var(--cm-espresso);background:var(--cm-cream);padding:7px 10px;
-      font-size:.76rem;color:var(--cm-espresso);outline:none;width:100%}
+      font-size:0.85rem;color:var(--cm-espresso);outline:none;width:100%}
   .cm-field input:focus,.cm-field select:focus,.cm-field textarea:focus{border-color:var(--cm-caramel)}
   .cm-field input[readonly]{opacity:.7;background:var(--cm-foam)}
 
   /* Recipient Chip Input & Autocomplete */
   .cm-chips-box{display:flex;flex-wrap:wrap;align-items:center;gap:5px;border:2px solid var(--cm-espresso);background:var(--cm-cream);padding:5px 8px;min-height:36px;cursor:text}
   .cm-chips-box:focus-within{border-color:var(--cm-caramel)}
-  .cm-rchip{display:inline-flex;align-items:center;gap:5px;background:var(--cm-latte);border:1.5px solid var(--cm-espresso);padding:2px 7px;font-size:.65rem;font-weight:700}
-  .cm-rchip button{border:0;background:none;cursor:pointer;font-size:.72rem;line-height:1;color:var(--cm-espresso);padding:0}
-  .cm-chip-in{flex:1;min-width:130px;border:0 !important;background:transparent !important;padding:2px 4px !important;font-size:.75rem;outline:none}
+  .cm-rchip{display:inline-flex;align-items:center;gap:5px;background:var(--cm-latte);border:1.5px solid var(--cm-espresso);padding:2px 7px;font-size:0.78rem;font-weight:700}
+  .cm-rchip button{border:0;background:none;cursor:pointer;font-size:0.85rem;line-height:1;color:var(--cm-espresso);padding:0}
+  .cm-chip-in{flex:1;min-width:130px;border:0 !important;background:transparent !important;padding:2px 4px !important;font-size:0.85rem;outline:none}
   .cm-ac{position:absolute;top:100%;left:0;right:0;z-index:30;background:#fff;border:2px solid var(--cm-espresso);box-shadow:4px 4px 0 var(--cm-caramel);max-height:190px;overflow-y:auto;margin-top:2px}
   .cm-ac[hidden]{display:none}
-  .cm-ac-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;cursor:pointer;border-bottom:1px dashed rgba(44,26,14,.12);font-size:.7rem}
+  .cm-ac-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;cursor:pointer;border-bottom:1px dashed rgba(44,26,14,.12);font-size:0.82rem}
   .cm-ac-row:last-child{border-bottom:0}
   .cm-ac-row:hover,.cm-ac-row.hi{background:var(--cm-foam)}
-  .cm-ac-row small{color:var(--cm-steam);font-size:.6rem}
-  .cm-ac-tag{font-size:.52rem;font-weight:700;text-transform:uppercase;background:var(--cm-latte);padding:1px 5px}
+  .cm-ac-row small{color:var(--cm-mocha);font-size:0.78rem}
+  .cm-ac-tag{font-size:0.75rem;font-weight:700;background:var(--cm-latte);padding:1px 5px}
 
   /* Rich Text Editor & Compose Attachments */
   .cm-editor-wrap{border:2px solid var(--cm-espresso);background:#fff;display:flex;flex-direction:column}
   .cm-editor-wrap:focus-within{border-color:var(--cm-caramel)}
   .cm-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:5px 7px;background:var(--cm-foam);border-bottom:1.5px solid var(--cm-espresso)}
-  .cm-tbtn{border:1.5px solid transparent;background:transparent;color:var(--cm-espresso);padding:3px 7px;font-size:.68rem;font-weight:700;cursor:pointer;min-width:26px}
+  .cm-tbtn{border:1.5px solid transparent;background:transparent;color:var(--cm-espresso);padding:3px 7px;font-size:0.82rem;font-weight:700;cursor:pointer;min-width:26px}
   .cm-tbtn:hover{border-color:var(--cm-espresso);background:var(--cm-cream)}
-  .cm-editor{contain:paint;min-height:175px;max-height:310px;overflow-y:auto;padding:10px 12px;font-size:.8rem;line-height:1.6;outline:none;color:#1a1a1a}
+  .cm-editor{contain:paint;min-height:175px;max-height:310px;overflow-y:auto;padding:10px 12px;font-size:0.88rem;line-height:1.6;outline:none;color:#1a1a1a}
   .cm-editor blockquote{border-left:3px solid var(--cm-latte);margin:.5rem 0;padding-left:10px;color:#555}
-  .cm-editor pre,.cm-editor code{background:#f5ede3;padding:2px 5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.75rem}
+  .cm-editor pre,.cm-editor code{background:#f5ede3;padding:2px 5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.85rem}
   .cm-c-atts{display:flex;flex-wrap:wrap;gap:6px}
   .cm-c-atts[hidden]{display:none}
-  .cm-c-att{display:inline-flex;align-items:center;gap:6px;background:var(--cm-cream);border:1.5px solid var(--cm-espresso);padding:3px 8px;font-size:.62rem;font-weight:700}
+  .cm-c-att{display:inline-flex;align-items:center;gap:6px;background:var(--cm-cream);border:1.5px solid var(--cm-espresso);padding:3px 8px;font-size:0.78rem;font-weight:700}
   .cm-c-att button{border:0;background:none;cursor:pointer;color:var(--cm-red);font-weight:700}
 
   .cm-card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:.7rem 1.25rem;border-top:2px solid var(--cm-espresso);background:var(--cm-cream);flex-wrap:wrap}
   .cm-foot-left{display:flex;align-items:center;gap:8px}
   .cm-foot-right{display:flex;align-items:center;gap:8px}
-  .cm-draft-stat{font-size:.58rem;color:var(--cm-steam)}
-  .cm-send{background:var(--cm-espresso);color:var(--cm-cream);border:none;padding:9px 18px;font-weight:700;font-size:.68rem;text-transform:uppercase;
-      letter-spacing:.1em;box-shadow:4px 4px 0 var(--cm-caramel);cursor:pointer;transition:all .12s}
-  .cm-send:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--cm-caramel)}
+  .cm-draft-stat{font-size:0.75rem;color:var(--cm-mocha)}
+  .cm-send{background:var(--cm-espresso);color:var(--cm-cream);border:none;padding:9px 18px;font-weight:700;font-size:0.82rem;box-shadow:4px 4px 0 var(--cm-caramel);cursor:pointer;transition:all .12s}
   .cm-send:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-  .cm-error{background:var(--cm-red-lt);border:2px solid var(--cm-red);padding:8px 11px;font-size:.66rem;color:var(--cm-red)}
+  .cm-error{background:var(--cm-red-lt);border:2px solid var(--cm-red);padding:8px 11px;font-size:0.78rem;color:var(--cm-red)}
   .cm-error[hidden]{display:none}
 
   /* Shortcuts Grid */
-  .cm-kbd-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;font-size:.68rem}
+  .cm-kbd-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;font-size:0.82rem}
   .cm-kbd-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed rgba(44,26,14,.15)}
-  .cm-kbd-row kbd{background:var(--cm-cream);border:1.5px solid var(--cm-espresso);padding:2px 6px;font-size:.6rem;font-weight:700;box-shadow:1px 1px 0 var(--cm-latte)}
+  .cm-kbd-row kbd{background:var(--cm-cream);border:1.5px solid var(--cm-espresso);padding:2px 6px;font-size:0.78rem;font-weight:700;box-shadow:1px 1px 0 var(--cm-latte)}
 
   /* Toast + Undo Send */
   .cm-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--cm-espresso);color:var(--cm-cream);
-      border:1.5px solid var(--cm-caramel);box-shadow:4px 4px 0 var(--cm-caramel);padding:9px 15px;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+      border:1.5px solid var(--cm-caramel);box-shadow:4px 4px 0 var(--cm-caramel);padding:9px 15px;font-size:0.78rem;font-weight:700;
       opacity:0;pointer-events:none;transition:all .22s;z-index:10001;display:flex;align-items:center;gap:10px}
   .cm-toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
-  .cm-toast button{background:var(--cm-caramel);color:var(--cm-espresso);border:0;padding:4px 9px;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;cursor:pointer}
+  .cm-toast button{background:var(--cm-caramel);color:var(--cm-espresso);border:0;padding:4px 9px;font-size:0.78rem;font-weight:800;cursor:pointer}
   .cm-toast button.ghost{background:transparent;color:var(--cm-cream);border:1px solid rgba(255,255,255,.35)}
 
   /* Responsive */
@@ -265,16 +255,119 @@
   }
   .cm-menu{display:none}
   @media(max-width:960px){.cm-menu{display:inline-flex}}
+
+  /* ══ Windows 95 look ══
+     Raised edges for things you press, sunken edges for things you fill in or read. */
+  .cm{--cm-raised:inset 1px 1px 0 #fffdfb,inset -1px -1px 0 var(--cm-mocha),inset -2px -2px 0 #d4a574;
+      --cm-raised-dark:inset 1px 1px 0 var(--cm-caramel),inset -1px -1px 0 #000,inset -2px -2px 0 var(--cm-mocha);
+      --cm-sunken:inset 1px 1px 0 var(--cm-mocha),inset 2px 2px 0 #d4a574,inset -1px -1px 0 var(--cm-latte);
+      border:0;padding:3px;background:var(--cm-foam);box-shadow:var(--cm-raised),0 0 0 1px #d4a574}
+  .cm::before,.cm-card::before{display:none}
+  .cm :focus-visible{outline:2px solid var(--cm-caramel);outline-offset:1px}
+  .cm-ic{width:20px;height:20px;flex:none;shape-rendering:crispEdges;vertical-align:middle}
+  .cm-icon-btn .cm-ic{width:16px;height:16px}
+
+  .cm-btn,.cm-btn.danger,.cm-btn.accent,.cm-btn.cm-mark-all,.cm-side-btn,.cm-icon-btn,.cm-fchip,.cm-more,.cm-imgbar button,.cm-att-chip,.cm-thread-pill{
+      background:var(--cm-foam);color:var(--cm-espresso);border:0;box-shadow:var(--cm-raised);font-size:.8rem}
+  .cm-btn{padding:7px 11px}
+  .cm-btn.danger{color:var(--cm-red)}
+  .cm-btn.cm-mark-all{padding:6px 8px}
+  .cm-btn:hover,.cm-btn.danger:hover,.cm-btn.accent:hover,.cm-side-btn:hover,.cm-icon-btn:hover,.cm-fchip:hover,.cm-more:hover,.cm-att-chip:hover{background:var(--cm-latte)}
+  .cm-btn:active,.cm-side-btn:active,.cm-icon-btn:active,.cm-more:active,.cm-att-chip:active,.cm-fchip.on{box-shadow:var(--cm-sunken)}
+  .cm-fchip{padding:5px 10px}
+  .cm-fchip.on{background:var(--cm-latte);color:var(--cm-espresso)}
+  .cm-compose,.cm-send{font-size:.85rem;border:0;box-shadow:var(--cm-raised-dark)}
+  .cm-compose:hover,.cm-send:hover{background:var(--cm-mocha)}
+  .cm-compose:active,.cm-send:active{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 var(--cm-caramel)}
+  .cm-compose kbd{font-size:.75rem;opacity:1}
+
+  .cm-folders,.cm-list{border-right:1px solid var(--cm-mocha)}
+  .cm-section{font-size:.75rem;color:var(--cm-mocha)}
+  .cm-folder{font-size:.88rem;color:var(--cm-espresso);border-left:0;margin:0 8px;padding:7px 10px}
+  .cm-folder-name{display:inline-flex;align-items:center;gap:10px}
+  .cm-folder.active{background:var(--cm-mocha);color:var(--cm-cream)}
+  .cm-folder.active .cm-ic{background:var(--cm-cream);outline:2px solid var(--cm-cream)}
+  .cm-badge{box-shadow:none}
+  .cm-mailbox{border-top:1px solid var(--cm-mocha)}
+  .cm-mailbox strong{color:var(--cm-mocha);font-size:.75rem}
+
+  .cm-list-head,.cm-search-bar{border-bottom:1px solid #d4a574}
+  .cm-list-title{font-size:1.12rem}
+  .cm-search-wrap{border:0;background:var(--cm-cream);box-shadow:var(--cm-sunken);padding:7px 10px}
+  .cm-search-wrap:focus-within{box-shadow:var(--cm-sunken);outline:2px solid var(--cm-caramel)}
+  .cm-search-in:focus-visible{outline:0}
+  .cm-item{border-left:0;border-bottom:1px solid var(--cm-latte);padding:10px 14px}
+  .cm-item:hover{background:var(--cm-foam)}
+  .cm-item.active{background:var(--cm-mocha)}
+  .cm-item.active .cm-from,.cm-item.active .cm-date,.cm-item.active .cm-subj,.cm-item.active .cm-snip,.cm-item.active .cm-star{color:var(--cm-cream)}
+  .cm-star{color:var(--cm-mocha)}
+  .cm-from{font-size:.82rem}
+  .cm-date,.cm-snip{font-size:.78rem}
+  .cm-subj{font-size:.9rem}
+
+  .cm-msg-head{border-bottom:1px solid var(--cm-mocha)}
+  .cm-msg-subj{font-size:1.38rem}
+  .cm-tcard{border:0;padding:2px;box-shadow:var(--cm-sunken)}
+  .cm-tcard-head{border-bottom:1px solid #d4a574}
+  .cm-avatar{border-width:1px}
+  .cm-meta-text,.cm-meta-date{font-size:.8rem}
+  .cm-meta-text b{font-size:.92rem}
+  .cm-empty-mark{border:0;box-shadow:var(--cm-raised)}
+  .cm-qreply{border-top:1px solid var(--cm-mocha)}
+  .cm-qreply textarea,.cm-field input,.cm-field select,.cm-field textarea,.cm-chips-box,.cm-editor-wrap{border:0;background:var(--cm-cream);box-shadow:var(--cm-sunken)}
+  .cm-qreply textarea:focus,.cm-field input:focus,.cm-field select:focus,.cm-field textarea:focus,.cm-chips-box:focus-within,.cm-editor-wrap:focus-within{outline:2px solid var(--cm-caramel);outline-offset:0}
+  .cm-field .cm-chip-in,.cm-field .cm-chip-in:focus{box-shadow:none;outline:0}
+  .cm-editor-wrap{background:#fff;padding:2px}
+  .cm-editor:focus-visible{outline:0}
+  .cm-toolbar{border-bottom:1px solid #d4a574}
+  .cm-tbtn:hover{border-color:transparent;box-shadow:var(--cm-raised)}
+  .cm-rchip,.cm-c-att,.cm-kbd-row kbd{border-width:1px;box-shadow:none}
+  .cm-card{border:0;box-shadow:var(--cm-raised),0 0 0 1px var(--cm-espresso)}
+  .cm-card-foot{border-top:1px solid #d4a574;background:var(--cm-foam);margin:0 2px 2px}
+  .cm-ac{border-width:1px;box-shadow:none}
+  .cm-link-btn{color:var(--cm-mocha);text-decoration:underline}
+  .cm-toast{box-shadow:none}
+
+  @media(max-width:960px){.cm-folder{padding:11px 10px}}
+  @media(max-width:660px){
+    .cm{padding:0;grid-template-rows:minmax(0,1fr)}
+    .cm-list{border-right:0}
+    .cm-icon-btn{width:40px;height:40px}
+    .cm-btn,.cm-btn.cm-mark-all,.cm-send{min-height:40px}
+    .cm-fchip{min-height:36px}
+    .cm-item{padding:13px 14px}
+    .cm-star{padding:9px 11px;margin:-9px -11px}
+    .cm-bulk button{min-height:36px}
+    .cm-side-btn{min-height:40px}
+    .cm-tcard-head{flex-wrap:wrap}
+    .cm-meta-date{flex-basis:100%;margin:-6px 0 0 44px}
+    .cm-qreply textarea{height:40px}
+    .cm-qreply textarea::placeholder{white-space:nowrap}
+    .cm-search-in,.cm-qreply textarea,.cm-field input,.cm-field select,.cm-field textarea,.cm-chip-in,.cm-editor{font-size:1rem}
+  }
   `;
 
+  // Pixel icons, drawn on a 12 by 12 grid.
+  const ICONS = {
+    inbox: '<path fill="#2c1a0e" d="M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM9 3h1v1h-1zM1 4h2v1h-2zM9 4h2v1h-2zM0 5h1v1h-1zM2 5h3v1h-3zM7 5h3v1h-3zM11 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM5 7h2v1h-2zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h12v1h-12z"/><path fill="#fdf6f0" d="M3 1h6v1h-6zM3 2h1v1h-1zM8 2h1v1h-1zM3 3h6v1h-6zM3 4h1v1h-1zM8 4h1v1h-1zM5 5h2v1h-2zM5 6h2v1h-2z"/><path fill="#c87941" d="M4 2h4v1h-4zM4 4h4v1h-4zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h3v1h-3zM8 6h3v1h-3zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h10v1h-10z"/>',
+    star: '<path fill="#2c1a0e" d="M5 0h2v1h-2zM5 1h2v1h-2zM4 2h1v1h-1zM7 2h1v1h-1zM0 3h5v1h-5zM7 3h5v1h-5zM1 4h1v1h-1zM11 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM5 7h2v1h-2zM9 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM1 9h2v1h-2zM9 9h2v1h-2z"/><path fill="#c87941" d="M5 2h2v1h-2zM5 3h2v1h-2zM2 4h9v1h-9zM3 5h6v1h-6zM4 6h4v1h-4zM3 7h2v1h-2zM7 7h2v1h-2zM3 8h1v1h-1zM8 8h1v1h-1z"/>',
+    sent: '<path fill="#2c1a0e" d="M10 0h2v1h-2zM8 1h2v1h-2zM11 1h1v1h-1zM6 2h2v1h-2zM10 2h1v1h-1zM4 3h2v1h-2zM8 3h1v1h-1zM10 3h1v1h-1zM2 4h2v1h-2zM6 4h1v1h-1zM9 4h1v1h-1zM0 5h2v1h-2zM5 5h1v1h-1zM9 5h1v1h-1zM1 6h3v1h-3zM8 6h1v1h-1zM3 7h2v1h-2zM8 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h2v1h-2zM3 10h2v1h-2z"/><path fill="#fdf6f0" d="M10 1h1v1h-1zM8 2h2v1h-2zM6 3h2v1h-2zM9 3h1v1h-1zM4 4h2v1h-2zM7 4h2v1h-2zM2 5h3v1h-3zM6 5h3v1h-3zM4 6h4v1h-4zM5 7h3v1h-3zM7 8h1v1h-1z"/><path fill="#c87941" d="M4 8h1v1h-1zM6 8h1v1h-1zM4 9h1v1h-1z"/>',
+    draft: '<path fill="#2c1a0e" d="M1 0h7v1h-7zM1 1h1v1h-1zM7 1h2v1h-2zM1 2h1v1h-1zM7 2h3v1h-3zM1 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM8 4h3v1h-3zM1 5h1v1h-1zM7 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM5 8h3v1h-3zM1 9h1v1h-1zM9 9h1v1h-1zM1 10h9v1h-9z"/><path fill="#fdf6f0" d="M2 1h5v1h-5zM2 2h1v1h-1zM5 2h2v1h-2zM2 3h7v1h-7zM2 4h1v1h-1zM7 4h1v1h-1zM2 5h5v1h-5zM2 6h1v1h-1zM5 6h1v1h-1zM2 7h3v1h-3zM2 8h3v1h-3zM2 9h7v1h-7z"/><path fill="#c87941" d="M3 2h2v1h-2zM3 4h4v1h-4zM8 5h2v1h-2zM3 6h2v1h-2zM7 6h2v1h-2zM6 7h2v1h-2z"/>',
+    archive: '<path fill="#2c1a0e" d="M0 0h12v1h-12zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h12v1h-12zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM4 4h4v1h-4zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h10v1h-10z"/><path fill="#c87941" d="M1 1h10v1h-10z"/><path fill="#e8c9a0" d="M2 3h8v1h-8zM2 4h2v1h-2zM8 4h2v1h-2zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8z"/>',
+    spam: '<path fill="#2c1a0e" d="M5 0h2v1h-2zM4 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM3 3h1v1h-1zM5 3h2v1h-2zM8 3h1v1h-1zM3 4h1v1h-1zM5 4h2v1h-2zM8 4h1v1h-1zM2 5h1v1h-1zM5 5h2v1h-2zM9 5h1v1h-1zM2 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM5 7h2v1h-2zM10 7h1v1h-1zM1 8h10v1h-10z"/><path fill="#c87941" d="M5 1h2v1h-2zM5 2h2v1h-2zM4 3h1v1h-1zM7 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM3 5h2v1h-2zM7 5h2v1h-2zM3 6h7v1h-7zM2 7h3v1h-3zM7 7h3v1h-3z"/>',
+    trash: '<path fill="#2c1a0e" d="M4 0h4v1h-4zM1 1h10v1h-10zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h10v1h-10zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM9 9h1v1h-1zM2 10h8v1h-8z"/><path fill="#e8c9a0" d="M2 2h8v1h-8zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h2v1h-2zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h2v1h-2zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h2v1h-2zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h2v1h-2zM3 8h1v1h-1zM5 8h1v1h-1zM7 8h2v1h-2zM3 9h6v1h-6z"/>',
+    cup: '<path fill="#c87941" d="M3 0h1v1h-1zM6 0h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM2 6h4v1h-4zM2 7h4v1h-4zM2 8h4v1h-4z"/><path fill="#2c1a0e" d="M0 4h9v1h-9zM0 5h1v1h-1zM8 5h3v1h-3zM0 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM8 8h3v1h-3zM0 9h1v1h-1zM8 9h1v1h-1zM1 10h7v1h-7zM0 11h11v1h-11z"/><path fill="#fdf6f0" d="M1 5h7v1h-7zM1 6h1v1h-1zM7 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM1 9h7v1h-7z"/><path fill="#6b3d1e" d="M6 6h1v1h-1zM6 7h1v1h-1zM6 8h1v1h-1z"/>',
+  };
+  const icon = (name) => `<svg class="cm-ic" viewBox="0 0 12 12" aria-hidden="true">${ICONS[name]}</svg>`;
+
   const FOLDERS = [
-    ['INBOX', 'Inbox', '📥'],
-    ['STARRED', 'Starred', '★'],
-    ['SENT', 'Sent', '📤'],
-    ['DRAFT', 'Drafts', '📝'],
-    ['ARCHIVED', 'Archived', '📦'],
-    ['SPAM', 'Spam', '⚠'],
-    ['TRASH', 'Trash', '🗑'],
+    ['INBOX', 'Inbox', 'inbox'],
+    ['STARRED', 'Starred', 'star'],
+    ['SENT', 'Sent', 'sent'],
+    ['DRAFT', 'Drafts', 'draft'],
+    ['ARCHIVED', 'Archived', 'archive'],
+    ['SPAM', 'Spam', 'spam'],
+    ['TRASH', 'Trash', 'trash'],
   ];
 
   const esc = (s) => String(s ?? '')
@@ -481,17 +574,17 @@
     root.innerHTML = `
       <div class="cm">
         <aside class="cm-folders">
-          <button class="cm-compose" data-act="compose"><span>✎ Compose</span><kbd>C</kbd></button>
+          <button class="cm-compose" data-act="compose"><span>Compose</span><kbd>C</kbd></button>
           <div class="cm-section">Folders</div>
           <div class="cm-folder-list">
             ${FOLDERS.map(([id, name, ic]) => `
               <div class="cm-folder${id === 'INBOX' ? ' active' : ''}" data-folder="${id}">
-                <span>${ic}&nbsp; ${name}</span><span class="cm-badge${id === 'DRAFT' ? ' subtle' : ''}" data-badge="${id}" hidden></span>
+                <span class="cm-folder-name">${icon(ic)}${name}</span><span class="cm-badge${id === 'DRAFT' ? ' subtle' : ''}" data-badge="${id}" hidden></span>
               </div>`).join('')}
           </div>
           <div class="cm-side-tools">
-            <button type="button" class="cm-side-btn" data-act="open-sig" title="Email signature">⚙ Signature</button>
-            <button type="button" class="cm-side-btn" data-act="open-shortcuts" title="Keyboard shortcuts">⌨ Keys (?)</button>
+            <button type="button" class="cm-side-btn" data-act="open-sig" title="Email signature">Signature</button>
+            <button type="button" class="cm-side-btn" data-act="open-shortcuts" title="Keyboard shortcuts">Keys (?)</button>
           </div>
           <div class="cm-mailbox"><strong>Mailbox</strong><span data-el="mailbox">-</span></div>
         </aside>
@@ -502,31 +595,30 @@
             <input type="checkbox" class="cm-chk-all" data-el="chk-all" title="Select all visible"/>
             <span class="cm-list-title" data-el="title">Inbox</span>
             <span class="cm-count" data-el="count">0</span>
-            <button class="cm-btn cm-mark-all" data-act="mark-all-read" title="Mark all messages in this folder as read">✓ Read all</button>
-            <button class="cm-icon-btn" data-act="compose-mini" title="Compose (c)">✎</button>
+            <button class="cm-btn cm-mark-all" data-act="mark-all-read" title="Mark all messages in this folder as read">Read all</button>
+            <button class="cm-icon-btn" data-act="compose-mini" title="Compose (c)">${icon('draft')}</button>
             <button class="cm-icon-btn" data-act="refresh" title="Refresh">↻</button>
           </div>
 
           <div class="cm-search-bar">
             <div class="cm-search-wrap">
-              <span class="cm-search-ic">🔍</span>
               <input class="cm-search-in" data-el="search" placeholder="Search sender, subject, text… (/)" autocomplete="off"/>
               <button type="button" class="cm-search-clear" data-el="search-clear" hidden title="Clear search">✕</button>
             </div>
             <div class="cm-filters">
               <button type="button" class="cm-fchip on" data-filter="all">All</button>
               <button type="button" class="cm-fchip" data-filter="unread">Unread</button>
-              <button type="button" class="cm-fchip" data-filter="files">📎 Files</button>
-              <button type="button" class="cm-fchip" data-filter="starred">★ Starred</button>
+              <button type="button" class="cm-fchip" data-filter="files">Files</button>
+              <button type="button" class="cm-fchip" data-filter="starred">Starred</button>
             </div>
           </div>
 
           <div class="cm-bulk" data-el="bulk" hidden>
             <span class="cm-bulk-cnt" data-el="bulk-cnt">0 selected</span>
-            <button type="button" data-act="bulk-read">✓ Read</button>
-            <button type="button" data-act="bulk-unread">✉ Unread</button>
-            <button type="button" data-act="bulk-move" data-el="bulk-move">📦 Archive</button>
-            <button type="button" class="danger" data-act="bulk-delete">🗑 Delete</button>
+            <button type="button" data-act="bulk-read">Read</button>
+            <button type="button" data-act="bulk-unread">Unread</button>
+            <button type="button" data-act="bulk-move" data-el="bulk-move">Archive</button>
+            <button type="button" class="danger" data-act="bulk-delete">Delete</button>
             <button type="button" data-act="bulk-clear" title="Clear selection">✕</button>
           </div>
 
@@ -535,7 +627,7 @@
 
         <main class="cm-view">
           <div class="cm-empty" data-el="empty">
-            <div class="cm-empty-mark">☕</div>
+            <div class="cm-empty-mark">${icon('cup')}</div>
             <div>Select a message to read</div>
             <div class="cm-empty-hint">Press <kbd>C</kbd> to compose · <kbd>/</kbd> to search · <kbd>J</kbd>/<kbd>K</kbd> to navigate · <kbd>?</kbd> for shortcuts</div>
           </div>
@@ -544,14 +636,14 @@
             <div class="cm-msg-head">
               <div class="cm-msg-actions">
                 <button class="cm-btn back" data-act="back">← Back</button>
-                <button class="cm-btn" data-act="reply" title="Reply (r)">↩ Reply</button>
-                <button class="cm-btn" data-act="reply-all" title="Reply all (a)">↩↩ Reply all</button>
-                <button class="cm-btn" data-act="forward" title="Forward (f)">↪ Forward</button>
-                <button class="cm-btn" data-act="star-current" data-el="btn-star" title="Star (s)">☆ Star</button>
-                <button class="cm-btn" data-act="move-current" data-el="btn-move" title="Archive (e)">📦 Archive</button>
-                <button class="cm-btn" data-act="toggle-read" data-el="btn-toggle-read" title="Toggle read (u)">✉ Mark unread</button>
+                <button class="cm-btn" data-act="reply" title="Reply (r)">Reply</button>
+                <button class="cm-btn" data-act="reply-all" title="Reply all (a)">Reply all</button>
+                <button class="cm-btn" data-act="forward" title="Forward (f)">Forward</button>
+                <button class="cm-btn" data-act="star-current" data-el="btn-star" title="Star (s)">Star</button>
+                <button class="cm-btn" data-act="move-current" data-el="btn-move" title="Archive (e)">Archive</button>
+                <button class="cm-btn" data-act="toggle-read" data-el="btn-toggle-read" title="Toggle read (u)">Mark unread</button>
                 <button class="cm-btn accent" data-act="create-task" title="Turn email into task (t)">+ Task</button>
-                <button class="cm-btn danger" data-act="delete" title="Delete (#)">🗑 Delete</button>
+                <button class="cm-btn danger" data-act="delete" title="Delete (#)">Delete</button>
               </div>
               <div class="cm-subj-row">
                 <div class="cm-msg-subj" data-el="subj"></div>
@@ -564,8 +656,8 @@
             <div class="cm-qreply" data-el="qreply">
               <div class="cm-qreply-row">
                 <textarea data-el="qr-body" placeholder="Quick reply… (⌘+Enter)"></textarea>
-                <button type="button" class="cm-btn" data-act="qr-popout" title="Open in full editor">⤢ Full</button>
-                <button type="button" class="cm-send" data-act="qr-send" style="padding:8px 14px">Reply ↗</button>
+                <button type="button" class="cm-btn" data-act="qr-popout" title="Open in full editor">Full</button>
+                <button type="button" class="cm-send" data-act="qr-send" style="padding:8px 14px">Reply</button>
               </div>
             </div>
           </div>
@@ -623,8 +715,8 @@
                     <button type="button" class="cm-tbtn" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
                     <button type="button" class="cm-tbtn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
                     <button type="button" class="cm-tbtn" data-cmd="code" title="Code snippet">&lt;/&gt;</button>
-                    <button type="button" class="cm-tbtn" data-cmd="link" title="Insert link">🔗 Link</button>
-                    <button type="button" class="cm-tbtn" data-cmd="removeFormat" title="Clear formatting">⌫</button>
+                    <button type="button" class="cm-tbtn" data-cmd="link" title="Insert link">Link</button>
+                    <button type="button" class="cm-tbtn" data-cmd="removeFormat" title="Clear formatting">Clear</button>
                   </div>
                   <div class="cm-editor" data-el="c-editor" contenteditable="true"></div>
                 </div>
@@ -636,12 +728,12 @@
             </div>
             <div class="cm-card-foot">
               <div class="cm-foot-left">
-                <button type="button" class="cm-btn" data-act="attach-file">📎 Attach</button>
-                <button type="button" class="cm-btn" data-act="discard-draft">🗑 Discard</button>
+                <button type="button" class="cm-btn" data-act="attach-file">Attach</button>
+                <button type="button" class="cm-btn" data-act="discard-draft">Discard</button>
                 <span class="cm-draft-stat" data-el="draft-stat"></span>
               </div>
               <div class="cm-foot-right">
-                <button type="submit" class="cm-send" data-el="c-send">Send ↗</button>
+                <button type="submit" class="cm-send" data-el="c-send">Send</button>
               </div>
             </div>
           </form>
@@ -651,7 +743,7 @@
         <div class="cm-modal" data-el="task-modal" hidden>
           <form class="cm-card narrow" data-el="task-form">
             <div class="cm-card-head">
-              <div class="cm-card-title">📋 Create Task from Email</div>
+              <div class="cm-card-title">Create Task from Email</div>
               <button type="button" class="cm-icon-btn" data-act="close-task">✕</button>
             </div>
             <div class="cm-card-body">
@@ -673,7 +765,7 @@
             </div>
             <div class="cm-card-foot">
               <button type="button" class="cm-btn" data-act="close-task">Cancel</button>
-              <button type="submit" class="cm-send" data-el="t-submit">Add to Tasks ↗</button>
+              <button type="submit" class="cm-send" data-el="t-submit">Add to Tasks</button>
             </div>
           </form>
         </div>
@@ -682,11 +774,11 @@
         <div class="cm-modal" data-el="sig-modal" hidden>
           <form class="cm-card narrow" data-el="sig-form">
             <div class="cm-card-head">
-              <div class="cm-card-title">⚙ Email Signature</div>
+              <div class="cm-card-title">Email Signature</div>
               <button type="button" class="cm-icon-btn" data-act="close-sig">✕</button>
             </div>
             <div class="cm-card-body">
-              <label style="display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;cursor:pointer">
+              <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;cursor:pointer">
                 <input type="checkbox" data-el="sig-enabled" style="accent-color:var(--cm-caramel)"/>
                 Automatically append signature to outgoing mail
               </label>
@@ -706,7 +798,7 @@
         <div class="cm-modal" data-el="kbd-modal" hidden>
           <div class="cm-card narrow">
             <div class="cm-card-head">
-              <div class="cm-card-title">⌨ Keyboard Shortcuts</div>
+              <div class="cm-card-title">Keyboard Shortcuts</div>
               <button type="button" class="cm-icon-btn" data-act="close-kbd">✕</button>
             </div>
             <div class="cm-card-body">
@@ -734,7 +826,7 @@
             <div class="cm-card-head">
               <div class="cm-card-title" data-el="prev-title">Attachment</div>
               <div style="display:flex;gap:8px;align-items:center">
-                <a class="cm-btn accent" data-el="prev-dl" target="_blank" rel="noopener">⬇ Download</a>
+                <a class="cm-btn accent" data-el="prev-dl" target="_blank" rel="noopener">Download</a>
                 <button type="button" class="cm-icon-btn" data-act="close-prev">✕</button>
               </div>
             </div>
@@ -847,11 +939,11 @@
         return true;
       } catch (err) {
         if (err.status === 401) {
-          $('items').innerHTML = `<div class="cm-state err">🔒 Session expired. Signing out…</div>`;
+          $('items').innerHTML = `<div class="cm-state err">Session expired. Signing out…</div>`;
           return false;
         }
         if (err.status === 403) {
-          $('items').innerHTML = `<div class="cm-state err">📭 ${esc(err.message)}</div>`;
+          $('items').innerHTML = `<div class="cm-state err">${esc(err.message)}</div>`;
           $('mailbox').textContent = 'not assigned';
           return false;
         }
@@ -930,9 +1022,9 @@
       bulk.hidden = n === 0;
       $('bulk-cnt').textContent = `${n} selected`;
       const moveBtn = $('bulk-move');
-      if (st.folder === 'SPAM') moveBtn.textContent = '📥 Not spam';
-      else if (st.folder === 'TRASH' || st.folder === 'ARCHIVED') moveBtn.textContent = '📥 Move to Inbox';
-      else moveBtn.textContent = '📦 Archive';
+      if (st.folder === 'SPAM') moveBtn.textContent = 'Not spam';
+      else if (st.folder === 'TRASH' || st.folder === 'ARCHIVED') moveBtn.textContent = 'Move to Inbox';
+      else moveBtn.textContent = 'Archive';
 
       const vis = getVisibleMessages().filter((m) => !m.isLocalDraft);
       const chkAll = $('chk-all');
@@ -976,7 +1068,7 @@
             </div>
             <div class="cm-item-body">
               <div class="cm-item-top"><span class="cm-from">${esc(who)}</span><span class="cm-date">${fmtDate(m.date)}</span></div>
-              <div class="cm-subj">${m.isLocalDraft ? '<span class="cm-draft-pill">Draft</span>' : ''}${(m.deliveries || []).some((d) => d.status === 'bounced') ? '<span class="cm-bounce-pill">Not delivered</span>' : ''}${m.hasAttachments ? '📎 ' : ''}${esc(m.subject || '(no subject)')}</div>
+              <div class="cm-subj">${m.isLocalDraft ? '<span class="cm-draft-pill">Draft</span>' : ''}${(m.deliveries || []).some((d) => d.status === 'bounced') ? '<span class="cm-bounce-pill">Not delivered</span>' : ''}${m.hasAttachments ? '<span class="cm-draft-pill">File</span>' : ''}${esc(m.subject || '(no subject)')}</div>
               <div class="cm-snip">${esc(m.snippet || '')}</div>
             </div>
           </div>`;
@@ -1022,7 +1114,7 @@
         return true;
       } catch (err) {
         if (!silent && listId === st.listId) {
-          $('items').innerHTML = `<div class="cm-state err">${err.status === 403 ? '📭 ' : '⚠ '}${esc(err.message)}</div>`;
+          $('items').innerHTML = `<div class="cm-state err">${err.status === 403 ? '' : '⚠ '}${esc(err.message)}</div>`;
         }
       } finally {
         btn.classList.remove('spin');
@@ -1056,12 +1148,12 @@
     function syncReadingActionButtons() {
       if (!st.current) return;
       const cached = st.msgs.find((x) => x.id === st.current.id) || st.current;
-      $('btn-star').textContent = cached.starred ? '★ Starred' : '☆ Star';
-      $('btn-toggle-read').textContent = cached.unread ? '✓ Mark read' : '✉ Mark unread';
+      $('btn-star').textContent = cached.starred ? 'Starred' : 'Star';
+      $('btn-toggle-read').textContent = cached.unread ? 'Mark read' : 'Mark unread';
       const moveBtn = $('btn-move');
-      if (st.folder === 'SPAM') moveBtn.textContent = '📥 Not spam';
-      else if (st.folder === 'TRASH' || st.folder === 'ARCHIVED') moveBtn.textContent = '📥 Move to Inbox';
-      else moveBtn.textContent = '📦 Archive';
+      if (st.folder === 'SPAM') moveBtn.textContent = 'Not spam';
+      else if (st.folder === 'TRASH' || st.folder === 'ARCHIVED') moveBtn.textContent = 'Move to Inbox';
+      else moveBtn.textContent = 'Archive';
     }
 
     function buildIframeSrcdoc(m) {
@@ -1158,7 +1250,7 @@
                 ${atts.map((a) => {
                   const isPreviewable = /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(a.filename || '') || /^(image\/|application\/pdf)/i.test(a.contentType || '');
                   return `<button type="button" class="cm-att-chip" data-att-msg="${esc(m.id)}" data-att-id="${esc(a.id)}" data-att-name="${esc(a.filename)}" data-att-prev="${isPreviewable ? '1' : '0'}">
-                    📎 ${esc(a.filename)}${a.size ? ` <small>(${fmtBytes(a.size)})</small>` : ''} <span>${isPreviewable ? '👁' : '⬇'}</span>
+                    ${esc(a.filename)}${a.size ? ` <small>(${fmtBytes(a.size)})</small>` : ''} <small>${isPreviewable ? 'View' : 'Download'}</small>
                   </button>`;
                 }).join('')}
               </div>
@@ -1275,7 +1367,7 @@
         const { downloadUrl } = await api(`/api/message?id=${encodeURIComponent(msgId)}&attachment_id=${encodeURIComponent(attId)}`);
         hideToast();
         if (previewable) {
-          $('prev-title').textContent = '📎 ' + filename;
+          $('prev-title').textContent = filename;
           $('prev-dl').href = downloadUrl;
           const isPdf = /\.pdf$/i.test(filename);
           $('prev-body').innerHTML = isPdf
@@ -1422,7 +1514,7 @@
       const wrap = $('c-atts');
       wrap.hidden = st.composeFiles.length === 0;
       wrap.innerHTML = st.composeFiles.map((f, idx) =>
-        `<span class="cm-c-att">📎 ${esc(f.filename)} <small>(${fmtBytes(f.size)})</small> <button type="button" data-rm-file="${idx}">✕</button></span>`
+        `<span class="cm-c-att">${esc(f.filename)} <small>(${fmtBytes(f.size)})</small> <button type="button" data-rm-file="${idx}">✕</button></span>`
       ).join('');
     }
 
@@ -1643,7 +1735,7 @@
 
       let secsLeft = 5;
       const renderUndoToast = () => {
-        toast(`📤 Sending in ${secsLeft}s…`, [
+        toast(`Sending in ${secsLeft}s…`, [
           {
             label: 'Undo',
             onClick: () => {
@@ -1863,7 +1955,7 @@
     async function deleteMessages(ids) {
       const saved = ids.filter(isSavedCopy).length;
       if (saved && !confirm(`Delete ${saved} sent email${saved > 1 ? 's' : ''} for good? There is no Trash for sent mail.`)) return;
-      await performAction('delete', ids, saved ? '🗑 Deleted' : '🗑 Moved to Trash', true);
+      await performAction('delete', ids, saved ? 'Deleted' : 'Moved to Trash', true);
     }
 
     async function delCurrent() {
@@ -1874,14 +1966,14 @@
     async function moveCurrent() {
       if (!st.current) return;
       const toInbox = st.folder === 'SPAM' || st.folder === 'TRASH' || st.folder === 'ARCHIVED';
-      await performAction(toInbox ? 'move_inbox' : 'archive', [st.current.id], toInbox ? '✓ Moved to Inbox' : '📦 Archived', true);
+      await performAction(toInbox ? 'move_inbox' : 'archive', [st.current.id], toInbox ? '✓ Moved to Inbox' : 'Archived', true);
     }
 
     async function toggleStarById(id) {
       const target = st.msgs.find((m) => m.id === id) || (st.current?.id === id ? st.current : null);
       if (!target) return;
       const nextStar = !target.starred;
-      await performAction(nextStar ? 'star' : 'unstar', [id], nextStar ? '★ Starred' : 'Removed star', false);
+      await performAction(nextStar ? 'star' : 'unstar', [id], nextStar ? 'Starred' : 'Removed star', false);
     }
 
     async function toggleReadCurrent() {
@@ -1946,7 +2038,7 @@
         $('t-err').hidden = false;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Add to Tasks ↗';
+        btn.textContent = 'Add to Tasks';
       }
     });
 
@@ -2210,10 +2302,10 @@
           break;
         }
         case 'bulk-read': performAction('mark_read', [...st.selected], '✓ Marked read', false); st.selected.clear(); renderList(); break;
-        case 'bulk-unread': performAction('mark_unread', [...st.selected], '✉ Marked unread', false); st.selected.clear(); renderList(); break;
+        case 'bulk-unread': performAction('mark_unread', [...st.selected], 'Marked unread', false); st.selected.clear(); renderList(); break;
         case 'bulk-move': {
           const toInbox = st.folder === 'SPAM' || st.folder === 'TRASH' || st.folder === 'ARCHIVED';
-          performAction(toInbox ? 'move_inbox' : 'archive', [...st.selected], toInbox ? '✓ Moved to Inbox' : '📦 Archived', true);
+          performAction(toInbox ? 'move_inbox' : 'archive', [...st.selected], toInbox ? '✓ Moved to Inbox' : 'Archived', true);
           break;
         }
         case 'bulk-delete': deleteMessages([...st.selected]); break;
@@ -2304,7 +2396,7 @@
       if (!st.selected.size && !st.pageToken && !st.search && (st.folder === 'INBOX' || st.folder === 'SPAM')) {
         await loadMessages(false, true);
         if (prevTopId && st.msgs[0]?.id && st.msgs[0].id !== prevTopId && st.msgs[0].unread) {
-          toast('📬 New mail arrived');
+          toast('New mail arrived');
         }
       }
     }
