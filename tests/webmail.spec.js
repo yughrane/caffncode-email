@@ -97,6 +97,7 @@ test.describe('line breaks in sent mail', () => {
   test('quick replies', async ({ page }) => {
     const app = await openWebmail(page, { signature: 'Me\nFounder' });
     await app.items.first().click();
+    await expect(page.locator('.cm-frame')).toBeVisible(); // a reply waits until the message is loaded
     await app.el('qr-body').fill('one\ntwo\n\n<three>');
     await app.el('qr-body').press('Control+Enter');
     await app.toast('Send now');
