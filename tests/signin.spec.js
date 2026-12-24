@@ -61,7 +61,8 @@ test('CaffnCode is credited on the sign-in page', async ({ page }) => {
   const credit = page.locator('.cc-credit');
   await expect(credit).toBeVisible();
   await expect(credit).toHaveAttribute('aria-label', 'Designed by caffncode.com');
-  await expect(credit).toHaveAttribute('href', 'https://caffncode.com');
+  await expect(credit).toHaveAttribute('href', 'https://verification.caffncode.com/?site=email.caffncode.com');
+  await expect(credit).toHaveAttribute('referrerpolicy', 'origin'); // the page checks which site was clicked
 });
 
 test('a session that is really over signs you out', async ({ page }) => {
