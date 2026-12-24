@@ -1,5 +1,6 @@
 import { verifyUser, getLarkToken, setCors, errorStatus } from './_lark.js';
 import { getDeliveries } from './_deliveries.js';
+import { getSentFiles, sentAttachments } from './_attachments.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://qjcnqslvoseyaabjjvkn.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_01TSfCXJMwGFVt2PxJQvSA_n8eL2zn7';
@@ -60,6 +61,15 @@ function shapeLarkMessage(m) {
   };
 }
 
+// Null when it isn't sent mail this person may see. The database decides that from their session.
+async function readSentEmail(id, token) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?id=eq.${encodeURIComponent(id)}&select=*`, {
+    headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+  });
+  if (!res.ok) throw new Error(`Supabase error ${res.status}`);
+  return (await res.json())?.[0] || null;
+}
+
 export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -74,6 +84,15 @@ export default async function handler(req, res) {
 
     // ── Mode 1: Get signed download URL for an attachment ──
     if (messageId && attachmentId) {
+      // Sent mail is saved in Supabase, and its files are at Resend
+      if (UUID_RE.test(messageId) && await readSentEmail(messageId, token)) {
+        const file = (await getSentFiles(messageId)).find((f) => f.id === attachmentId);
+        if (!file?.download_url) {
+          return res.status(404).json({ success: false, error: 'This file is no longer available' });
+        }
+        return res.status(200).json({ success: true, attachmentId, downloadUrl: file.download_url });
+      }
+
       const larkToken = await getLarkToken();
       const dlUrl = `https://open.larksuite.com/open-apis/mail/v1/user_mailboxes/${encodeURIComponent(email)}/messages/${encodeURIComponent(messageId)}/attachments/download_url?attachment_ids=${encodeURIComponent(attachmentId)}`;
       const dlRes = await fetch(dlUrl, {
@@ -104,38 +123,33 @@ export default async function handler(req, res) {
     // ── Mode 2: Check Supabase sent_emails if UUID ──
     if (messageId && UUID_RE.test(messageId)) {
       try {
-        const sRes = await fetch(`${SUPABASE_URL}/rest/v1/sent_emails?id=eq.${encodeURIComponent(messageId)}&select=*`, {
-          headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY }
-        });
-        if (sRes.ok) {
-          const rows = await sRes.json();
-          if (rows && rows.length > 0) {
-            const s = rows[0];
-            const shaped = {
-              id: s.id,
-              threadId: s.id,
-              smtpMessageId: '',
-              references: '',
-              subject: s.subject || '(no subject)',
-              from: { name: s.from_name || '', email: s.from_email || '' },
-              to: (s.to_recipients || []).map(r => typeof r === 'string' ? { name: '', email: r } : r),
-              cc: (s.cc_recipients || []).map(r => typeof r === 'string' ? { name: '', email: r } : r),
-              date: new Date(s.created_at).getTime(),
-              unread: false,
-              starred: false,
-              labels: ['SENT'],
-              html: s.body_html || (s.body_text ? `<pre style="font-family: inherit; white-space: pre-wrap;">${s.body_text}</pre>` : ''),
-              plainText: s.body_text || '',
-              snippet: (s.body_text || '').slice(0, 140),
-              attachments: [],
-              deliveries: (await getDeliveries([s.id], token))[s.id] || [],
-            };
-            return res.status(200).json({
-              success: true,
-              message: shaped,
-              messages: [shaped],
-            });
-          }
+        const s = await readSentEmail(messageId, token);
+        if (s) {
+          const [deliveries, attachments] = await Promise.all([getDeliveries([s.id], token), sentAttachments(s)]);
+          const shaped = {
+            id: s.id,
+            threadId: s.id,
+            smtpMessageId: '',
+            references: '',
+            subject: s.subject || '(no subject)',
+            from: { name: s.from_name || '', email: s.from_email || '' },
+            to: (s.to_recipients || []).map(r => typeof r === 'string' ? { name: '', email: r } : r),
+            cc: (s.cc_recipients || []).map(r => typeof r === 'string' ? { name: '', email: r } : r),
+            date: new Date(s.created_at).getTime(),
+            unread: false,
+            starred: false,
+            labels: ['SENT'],
+            html: s.body_html || (s.body_text ? `<pre style="font-family: inherit; white-space: pre-wrap;">${s.body_text}</pre>` : ''),
+            plainText: s.body_text || '',
+            snippet: (s.body_text || '').slice(0, 140),
+            attachments,
+            deliveries: deliveries[s.id] || [],
+          };
+          return res.status(200).json({
+            success: true,
+            message: shaped,
+            messages: [shaped],
+          });
         }
       } catch (err) {
         console.warn('Could not read from sent_emails:', err);
