@@ -43,16 +43,16 @@ test('a session that still works is used while it cannot be renewed', async ({ p
   await expect(page.locator('#mail-app')).toBeVisible();
 });
 
-test('a session that is really over signs you out', async ({ page }) => {
-  await openPage(page, { expiresIn: 40, refresh: 'AuthApiError' });
-  await expect(page.locator('#login-error')).toContainText('expired');
-  expect(await page.evaluate(() => window.signedOut)).toBe(true);
-});
-
 test('CaffnCode is credited on the sign-in page', async ({ page }) => {
   await openPage(page, { refresh: 'AuthApiError' });
   const credit = page.locator('.cc-credit');
   await expect(credit).toBeVisible();
   await expect(credit).toHaveAttribute('aria-label', 'Designed by caffncode.com');
   await expect(credit).toHaveAttribute('href', 'https://caffncode.com');
+});
+
+test('a session that is really over signs you out', async ({ page }) => {
+  await openPage(page, { expiresIn: 40, refresh: 'AuthApiError' });
+  await expect(page.locator('#login-error')).toContainText('expired');
+  expect(await page.evaluate(() => window.signedOut)).toBe(true);
 });
