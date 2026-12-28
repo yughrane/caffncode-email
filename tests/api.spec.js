@@ -8,7 +8,7 @@ const { POST: resendWebhook } = await import('../api/resend-webhook.js');
 const SENT_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const ID = '22222222-2222-4222-8222-222222222222';
 // A session token as Supabase makes them, for this user id. The signature is not real.
-const tokenFor = (sub) => `x.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.x`;
+const tokenFor = (sub, more = {}) => `x.${Buffer.from(JSON.stringify({ sub, ...more })).toString('base64url')}.x`;
 const json = (data, status = 200) => Response.json(data, { status });
 const realFetch = globalThis.fetch;
 let world;
@@ -19,7 +19,7 @@ async function fakeFetch(address, options = {}) {
   const method = options.method || 'GET';
   world.calls.push(`${method} ${url}`);
   if (url.endsWith('/auth/v1/user') && world.authDown) return json({}, 503);
-  if (url.endsWith('/auth/v1/user')) return world.signedIn ? json({ id: world.id, email: 'me@caffncode.com' }) : json({}, 401);
+  if (url.endsWith('/auth/v1/user')) return world.signedIn ? json({ id: world.id, email: 'me@caffncode.com', factors: world.factors }) : json({}, 401);
   if (url.includes('/profiles') && !url.includes(`id=eq.${world.id}&`)) return json([{ mailbox: 'someone-else@caffncode.com' }]);
   if (url.includes('/profiles')) return json([{ id: 'user-1', mailbox: world.mailbox, display_name: 'Me' }]);
   if (url.includes('/email_deliveries')) return world.statusDown ? json({}, 500) : json([{ email_id: SENT_ID, recipient: 'a@example.com', status: 'delivered', detail: null }]);
@@ -183,4 +183,13 @@ test('the mailbox belongs to the signed-in person, whatever the token claims', a
   expect((await open(SENT_ID)).email).toBe('me@caffncode.com');
   world.signedIn = false;
   expect((await open(ID)).status).toBe(401);
+});
+
+test('with a second sign-in step, a session without the code opens no mail', async () => {
+  world.id = ID;
+  world.factors = [{ id: 'f', status: 'verified' }];
+  const as = (aal) => ({ headers: { authorization: `Bearer ${tokenFor(ID, { aal })}` } });
+  expect((await call(folders, as('aal1'))).status).toBe(401);
+  expect(world.calls.some((c) => c.includes('/user_mailboxes/'))).toBe(false);
+  expect((await call(folders, as('aal2'))).status).toBe(200);
 });

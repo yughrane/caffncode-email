@@ -15,13 +15,12 @@ function httpError(status, message) {
   return e;
 }
 
-// The user id written in a session token. Not proof of anything until Supabase has checked the token.
-function claimedUserId(token) {
+// What a session token says. Not proof of anything until Supabase has checked the token.
+function readClaims(token) {
   try {
-    const { sub } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf-8'));
-    return /^[0-9a-f-]{36}$/i.test(sub) ? sub : '';
+    return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf-8')) || {};
   } catch {
-    return '';
+    return {};
   }
 }
 
@@ -45,7 +44,8 @@ export async function verifyUser(req) {
 
   // Both lookups start together to save a round trip. The profile is used only once the
   // session is confirmed to belong to the same person.
-  const claimedId = claimedUserId(token);
+  const claims = readClaims(token);
+  const claimedId = /^[0-9a-f-]{36}$/i.test(claims.sub) ? claims.sub : '';
   const early = claimedId ? readProfile(claimedId, token) : null;
   early?.catch(() => {});
   if (claimedId) getLarkToken().catch(() => {}); // most requests need it next
@@ -57,6 +57,10 @@ export async function verifyUser(req) {
   if (res.status >= 500 || res.status === 429) throw httpError(503, 'Could not check your sign-in just now. Please try again.');
   if (!res.ok) throw httpError(401, 'Unauthorized: Invalid or expired session');
   const user = await res.json();
+  // Supabase has accepted the token, so what it says about the second step can be trusted.
+  if (user.factors?.some((f) => f.status === 'verified') && claims.aal !== 'aal2') {
+    throw httpError(401, 'Unauthorized: enter the code from your authenticator app first');
+  }
 
   // Only a mailbox that a super admin assigned may be opened. The sign-in email is not
   // proof of owning one, so a failed lookup is an error and never falls back to it.
