@@ -133,7 +133,16 @@
       <div class="login-logo"><span class="pixel"></span> caffncode <span class="nav-badge" style="font-size:0.69rem;padding:2px 7px;vertical-align:middle;box-shadow:2px 2px 0 rgba(0,0,0,0.15)">MAIL</span></div>
       <div class="login-sub">Webmail · sign in to continue</div>
 
-      <form onsubmit="login(event)">
+      <form id="login-code-form" hidden>
+        <div class="field">
+          <label for="login-code">Code from your authenticator app</label>
+          <input type="text" id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required/>
+        </div>
+        <div id="code-error" class="error-box"></div>
+        <button class="btn-primary" id="code-btn" type="submit">Continue</button>
+        <div class="login-foot">Lost your phone? Ask a super admin to turn off the second step for you. <a href="#" id="login-restart">Sign in as someone else</a></div>
+      </form>
+      <form id="login-form" onsubmit="login(event)">
         <div class="field">
           <label for="login-username">Email or Username</label>
           <input type="text" id="login-username" placeholder="email or username" autocomplete="username" required/>
@@ -313,6 +322,7 @@
     handlingExpired = true;
     try { await sb.auth.signOut({ scope: 'local' }); } catch {}
     sharedAuthStorage.removeItem(AUTH_STORAGE_KEY);
+    hideCodeStep();
     showLogin('Your session expired. Please sign in again.');
     handlingExpired = false;
   }
@@ -329,7 +339,77 @@
     }
   }
 
+  // True while someone with a second sign-in step has given only their password.
+  function needsCode(session) {
+    if (!session?.user?.factors?.some((f) => f.status === 'verified')) return false;
+    try {
+      return JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal !== 'aal2';
+    } catch {
+      return true;
+    }
+  }
+
+  // Accepts a code from any of the person's authenticator apps.
+  async function checkCode(input) {
+    const code = input.replace(/\s/g, '');
+    if (!/^\d{6}$/.test(code)) throw new Error('Enter the 6 digits from your authenticator app');
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) throw error;
+    let problem;
+    for (const factor of data.totp) {
+      ({ error: problem } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code }));
+      if (!problem) return;
+    }
+    throw problem?.code === 'mfa_verification_failed'
+      ? new Error('That code is not right. Wait for the next one and try again.') : problem || new Error('Please sign in again');
+  }
+
+  function showCodeStep() {
+    showLogin();
+    const form = document.getElementById('login-code-form');
+    if (!form.hidden) return;
+    document.getElementById('login-form').hidden = true;
+    form.hidden = false;
+    const input = document.getElementById('login-code');
+    const err = document.getElementById('code-error');
+    const btn = document.getElementById('code-btn');
+    err.classList.remove('show');
+    input.value = '';
+    input.focus();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (btn.disabled) return;
+      btn.disabled = true;
+      err.classList.remove('show');
+      try {
+        await checkCode(input.value);
+        const { data: { session } } = await sb.auth.getSession();
+        await showApp(session);
+      } catch (ex) {
+        err.textContent = '⚠ ' + ex.message;
+        err.classList.add('show');
+        input.select();
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    document.getElementById('login-restart').onclick = async (e) => {
+      e.preventDefault();
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+      sharedAuthStorage.removeItem(AUTH_STORAGE_KEY);
+      hideCodeStep();
+      showLogin();
+    };
+  }
+
+  function hideCodeStep() {
+    document.getElementById('login-code-form').hidden = true;
+    document.getElementById('login-form').hidden = false;
+  }
+
   async function showApp(session) {
+    if (needsCode(session)) { showCodeStep(); return; }
+    hideCodeStep();
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('mail-app').style.display = 'block';
     document.getElementById('nav-username').textContent = session.user.email;
@@ -423,7 +503,7 @@
     }
     sb.auth.onAuthStateChange((event, session) => {
       sharedAuthStorage.renew(session);
-      if (event === 'SIGNED_OUT') showLogin();
+      if (event === 'SIGNED_OUT') { hideCodeStep(); showLogin(); }
       else if (session && !mailApp) showApp(session);
     });
     document.addEventListener('visibilitychange', () => {
