@@ -510,3 +510,39 @@ test('the phone menu closes from its button, beside it, and with Escape', async 
   await expect(menu).toBeVisible();
   await expect(close).toBeHidden();
 });
+
+test('refreshing adds new mail on top and keeps older pages', async ({ page }) => {
+  const app = await openWebmail(page);
+  app.older = [[mail({ id: 'old', subject: 'Older', date: 0 })]];
+  await app.act('refresh');
+  await page.locator('.cm-more').click();
+  await expect(app.items).toHaveCount(2);
+  app.inbox.unshift(mail({ id: 'new', subject: 'Newest', date: 2 }));
+  await app.act('refresh');
+  await expect(app.items).toHaveCount(3);
+  await expect(app.items.first()).toContainText('Newest');
+  await expect(app.items.last()).toContainText('Older');
+});
+
+test('the unread filter keeps mail on screen while it loads', async ({ page }) => {
+  const app = await openWebmail(page, { inbox: [mail(), mail({ id: 'm2', subject: 'Read', unread: false })] });
+  app.onInbox = () => new Promise(() => {});
+  await page.locator('[data-filter="unread"]').click();
+  await expect(app.items).toHaveCount(1);
+  await expect(app.el('loadbar')).toBeVisible();
+});
+
+test('a tap counts once after signing out and in again', async ({ page }) => {
+  const app = await openWebmail(page);
+  await page.evaluate(() => {
+    window.app.destroy();
+    window.app = CaffnMail.mount(document.getElementById('root'), { getToken: async () => 't' });
+  });
+  await expect(app.items).toHaveCount(1);
+  let lists = 0;
+  app.onInbox = () => { lists += 1; };
+  await app.act('refresh');
+  await expect(app.el('loadbar')).toBeHidden();
+  await page.waitForTimeout(200);
+  expect(lists).toBe(1);
+});

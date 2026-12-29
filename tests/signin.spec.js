@@ -172,3 +172,33 @@ test('a task reminder opens the admin panel, and a mail notification still opens
   for (const { data } of shown) await run('notificationclick', { notification: { data, close() {} } });
   expect(opened).toEqual([url, '/?mail=m1']);
 });
+
+test('an open page moves to a new version when you come back to it, but not while you write', async ({ page }) => {
+  await openPage(page, { expiresIn: 4000 });
+  let version = 'one';
+  let loads = 0;
+  page.on('load', () => { loads += 1; });
+  await page.route(/\/(mail-ui\.js|devices\.js)?$/, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    await route.fulfill({ path: root + (path === '/' ? 'index.html' : path), contentType: path === '/' ? 'text/html' : 'text/javascript', headers: { etag: `"${version}"` } });
+  });
+  await page.reload();
+  await expect(page.locator('#mail-app')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const before = loads;
+  const comeBack = async () => {
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(500);
+  };
+  await comeBack();
+  expect(loads).toBe(before);
+  version = 'two';
+  await page.locator('[data-act="compose"]').click();
+  await comeBack();
+  expect(loads).toBe(before);
+  await page.locator('[data-act="close"]').first().click();
+  await comeBack();
+  await expect.poll(() => loads).toBe(before + 1);
+  await comeBack();
+  expect(loads).toBe(before + 1);
+});

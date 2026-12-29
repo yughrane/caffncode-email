@@ -511,6 +511,7 @@
 
   function mount(root, opts = {}) {
     injectCss();
+    const gone = new AbortController(); // stops the listeners on root, which outlives this mount
     const apiBase = (opts.apiBase || '').replace(/\/$/, '');
     const getToken = opts.getToken;
     const onUnauthorized = opts.onUnauthorized;
@@ -1130,7 +1131,7 @@
     }
 
     // Returns false when the server could not be read.
-    async function loadMessages(append = false, silent = false) {
+    async function loadMessages(append = false, silent = false, older = null) {
       if (!append) { st.listId += 1; st.listReady = false; }
       const listId = st.listId;
       if (!append && !silent) { st.hasMore = false; st.pageToken = ''; }
@@ -1148,12 +1149,18 @@
         if (append) {
           const have = new Set(st.msgs.map((m) => m.id));
           st.msgs = st.msgs.concat(incoming.filter((m) => !have.has(m.id))).sort((a, b) => b.date - a.date);
-        } else {
-          st.msgs = incoming;
         }
-        st.listReady = true;
         st.hasMore = !!data.hasMore;
         st.pageToken = data.pageToken || '';
+        if (!append) {
+          // New mail goes on top of older pages that are already on screen, unless there is a gap between them
+          const have = new Set(incoming.map((m) => m.id));
+          const oldest = Math.min(...incoming.map((m) => m.date));
+          const joins = st.hasMore && older?.pageToken && st.msgs.some((m) => have.has(m.id));
+          st.msgs = joins ? incoming.concat(st.msgs.filter((m) => !have.has(m.id) && m.date <= oldest)) : incoming;
+          if (joins) Object.assign(st, older);
+        }
+        st.listReady = true;
         renderList();
         keepInbox();
         if (!append) searchOlder();
@@ -2149,7 +2156,7 @@
       renderList();
       const mine = st.listId + 1;
       setLoading(true);
-      if (await loadMessages(false, true) || mine !== st.listId) return;
+      if (await loadMessages(false, true, { hasMore, pageToken }) || mine !== st.listId) return;
       Object.assign(st, { hasMore, pageToken });
       renderList();
       toast('⚠ Could not refresh this folder');
@@ -2280,8 +2287,9 @@
         const wasUnreadServer = st.filter === 'unread' || nextF === 'unread';
         st.filter = nextF;
         root.querySelectorAll('.cm-fchip').forEach((el) => el.classList.toggle('on', el.dataset.filter === nextF));
-        if (wasUnreadServer) loadMessages();
-        else renderList();
+        if (!wasUnreadServer) renderList();
+        else if (getVisibleMessages().length) showKeptList({ msgs: st.msgs, hasMore: false, pageToken: '' });
+        else loadMessages();
         return;
       }
 
@@ -2382,7 +2390,7 @@
         case 'bulk-delete': deleteMessages([...st.selected]); break;
         case 'bulk-clear': st.selected.clear(); renderList(); break;
       }
-    });
+    }, { signal: gone.signal });
 
     $('form').addEventListener('submit', submitCompose);
 
@@ -2492,6 +2500,9 @@
 
     return {
       refresh: refreshList,
+      // True when reloading the page would interrupt nothing
+      isIdle: () => !st.current && !st.openingId && !st.selected.size && !st.search && !st.pendingSend && !st.sending
+        && ['modal', 'task-modal', 'sig-modal', 'kbd-modal', 'prev-modal'].every((name) => $(name).hidden),
       checkMail: () => checkMail(true),
       open: openMessage,
       compose: openCompose,
@@ -2499,6 +2510,7 @@
         // Stop a running search, which would draw into a page that is gone
         clearTimeout(searchTimer);
         st.search = '';
+        gone.abort();
         st.inboxKey = '';
         st.listId += 1;
         clearInterval(pollId);
