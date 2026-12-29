@@ -116,8 +116,17 @@
     .btn-primary:active{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 var(--caramel)}
     .btn-primary:disabled{box-shadow:var(--raised-dark)}
     .login-foot a{color:var(--mocha)}
+    /* Reminder that this device gets no notifications. It takes its room from the mail below. */
+    .mail-wrap{display:flex;flex-direction:column}
+    #mail-root{flex:1;min-height:0}
+    .push-off{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;margin-bottom:8px;background:var(--latte);box-shadow:var(--raised);font-size:0.85rem}
+    .push-off[hidden]{display:none}
+    .push-off p{flex:1 1 200px}
+    .push-off .btn-logout{font-weight:700}
     @media(max-width:700px){
       .mail-wrap{padding:0}
+      .push-off{margin:0}
+      .push-off p{flex-basis:100%}
       .btn-logout{min-height:40px}
       .btn-primary{min-height:44px}
       .field input{font-size:1rem}
@@ -188,7 +197,10 @@
       <button class="btn-logout" onclick="logout()">Sign out</button>
     </div>
   </nav>
-  <div class="mail-wrap"><div id="mail-root" style="height:100%"></div></div>
+  <div class="mail-wrap">
+    <div class="push-off" id="push-off" role="region" aria-label="Notifications are off" hidden></div>
+    <div id="mail-root"></div>
+  </div>
 </div>
 
 <script>
