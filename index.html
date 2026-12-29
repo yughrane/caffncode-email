@@ -320,6 +320,7 @@
   async function handleSessionExpired() {
     if (handlingExpired) return;
     handlingExpired = true;
+    CaffnMail.forgetInbox();
     try { await sb.auth.signOut({ scope: 'local' }); } catch {}
     sharedAuthStorage.removeItem(AUTH_STORAGE_KEY);
     hideCodeStep();
@@ -418,6 +419,7 @@
       mailApp = CaffnMail.mount(document.getElementById('mail-root'), {
         apiBase: '',
         getToken,
+        keepInbox: true,
         onUnauthorized: handleSessionExpired,
         onUnreadChange(count) {
           CaffnDevices.showCount(count);
@@ -496,14 +498,14 @@
       const { data: { session } } = await sb.auth.getSession();
       if (token && session) await showApp(session);
       else if (token || session) await handleSessionExpired();
-      else showLogin();
+      else { CaffnMail.forgetInbox(); showLogin(); } // signed out from the admin panel, for example
     } catch (err) {
       // Supabase keeps retrying in the background, and the listener below opens the app when it works
       showLogin(err.message);
     }
     sb.auth.onAuthStateChange((event, session) => {
       sharedAuthStorage.renew(session);
-      if (event === 'SIGNED_OUT') { hideCodeStep(); showLogin(); }
+      if (event === 'SIGNED_OUT') { CaffnMail.forgetInbox(); hideCodeStep(); showLogin(); }
       else if (session && !mailApp) showApp(session);
     });
     document.addEventListener('visibilitychange', () => {

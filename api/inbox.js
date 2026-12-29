@@ -43,8 +43,15 @@ export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
 
+  // How long each step took goes to the log, without anything about the person or the mail
+  const startedAt = Date.now();
+  const took = {};
+  let last = startedAt;
+  const step = (name) => { const now = Date.now(); took[name] = now - last; last = now; };
+
   try {
     const { user, email } = await verifyUser(req);
+    step('signIn');
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
 
     const folder = (req.query.folder || 'INBOX').toUpperCase();
@@ -56,6 +63,7 @@ export default async function handler(req, res) {
     const savedSent = folder === 'SENT' && !pageToken && !onlyUnread ? readSentMail(user.id, token) : [];
 
     const larkToken = await getLarkToken();
+    step('larkToken');
 
     let url = `https://open.larksuite.com/open-apis/mail/v1/user_mailboxes/${encodeURIComponent(email)}/messages?page_size=${pageSize}`;
     if (folder === 'STARRED') {
@@ -75,6 +83,7 @@ export default async function handler(req, res) {
     });
 
     const listData = await listRes.json();
+    step('larkList');
     const sentDbMessages = await savedSent;
     if (listData.code !== 0) {
       if (sentDbMessages.length > 0) {
@@ -116,6 +125,8 @@ export default async function handler(req, res) {
     });
 
     const batchData = await batchRes.json();
+    step('larkDetails');
+    console.log('Inbox timing (ms):', JSON.stringify({ ...took, total: Date.now() - startedAt }));
     if (batchData.code !== 0) {
       console.error('Lark batch_get failed:', batchData);
       throw new Error(batchData.msg || 'Failed to fetch message details');
