@@ -430,6 +430,25 @@
     }
   }
 
+  // A page on a phone can stay open for days. When someone comes back to it and the site has
+  // changed since, it loads the new version, unless they are in the middle of something.
+  async function versions(cache) {
+    const tags = await Promise.all(['/', '/mail-ui.js', '/devices.js'].map(async (path) => {
+      const res = await fetch(path, { method: cache === 'no-store' ? 'HEAD' : 'GET', cache });
+      return res.ok ? (res.headers.get('etag') || '').replace(/^W\//, '') : '';
+    })).catch(() => []);
+    return tags.length && tags.every(Boolean) ? tags.join() : '';
+  }
+  async function updateIfNew(running) {
+    const [mine, latest] = await Promise.all([running, versions('no-store')]);
+    if (!mine || !latest || mine === latest || !mailApp?.isIdle()) return;
+    try {
+      if (sessionStorage.getItem('cm_updated_to') === latest) return; // already tried
+      sessionStorage.setItem('cm_updated_to', latest);
+    } catch { return; }
+    location.reload();
+  }
+
   async function showName(userId) {
     try {
       const { data } = await sb.from('profiles').select('display_name,username').eq('id', userId).maybeSingle();
@@ -508,8 +527,11 @@
       if (event === 'SIGNED_OUT') { CaffnMail.forgetInbox(); hideCodeStep(); showLogin(); }
       else if (session && !mailApp) showApp(session);
     });
+    const running = versions('force-cache'); // the copies this page was opened with
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && mailApp) getToken().catch(() => {});
+      if (document.visibilityState !== 'visible' || !mailApp) return;
+      getToken().catch(() => {});
+      updateIfNew(running);
     });
   });
 </script>
