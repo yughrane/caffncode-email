@@ -252,8 +252,12 @@
     .cm-btn.back{display:inline-flex}
     .cm-kbd-grid{grid-template-columns:1fr}
   }
-  .cm-menu{display:none}
-  @media(max-width:960px){.cm-menu{display:inline-flex}}
+  .cm-menu,.cm-menu-close,.cm-menu-shade{display:none}
+  @media(max-width:960px){
+    .cm-menu,.cm-menu-close{display:inline-flex}
+    .cm-menu-close{margin:0 .9rem .7rem auto}
+    .cm.cm-show-folders .cm-menu-shade{display:block;position:absolute;inset:0;z-index:5;background:rgba(44,26,14,.35)}
+  }
 
   /* ══ Windows 95 look ══
      Raised edges for things you press, sunken edges for things you fill in or read. */
@@ -606,7 +610,9 @@
 
     root.innerHTML = `
       <div class="cm">
+        <div class="cm-menu-shade" data-act="close-menu"></div>
         <aside class="cm-folders">
+          <button type="button" class="cm-icon-btn cm-menu-close" data-act="close-menu" title="Close menu" aria-label="Close menu">✕</button>
           <button class="cm-compose" data-act="compose"><span>Compose</span><kbd>C</kbd></button>
           <div class="cm-section">Folders</div>
           <div class="cm-folder-list">
@@ -2330,7 +2336,8 @@
         case 'close-kbd': $('kbd-modal').hidden = true; break;
         case 'close-prev': $('prev-modal').hidden = true; $('prev-body').innerHTML = ''; break;
         case 'more': if (st.search.trim()) searchOlder(); else loadMessages(true); break;
-        case 'menu': cm.classList.toggle('cm-show-folders'); break;
+        case 'menu': cm.classList.add('cm-show-folders'); break;
+        case 'close-menu': cm.classList.remove('cm-show-folders'); break;
         case 'back': showEmpty(); break;
         case 'delete': delCurrent(); break;
         case 'reply': triggerReply(false); break;
@@ -2404,6 +2411,7 @@
         if (!$('sig-modal').hidden) { $('sig-modal').hidden = true; return; }
         if (!$('task-modal').hidden) { $('task-modal').hidden = true; return; }
         if (!$('modal').hidden) { closeCompose(true); return; }
+        if (cm.classList.contains('cm-show-folders')) { cm.classList.remove('cm-show-folders'); return; }
       }
 
       const tag = (e.target?.tagName || '').toUpperCase();

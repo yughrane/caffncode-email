@@ -489,3 +489,24 @@ test('refreshing keeps the mail on screen, and the button does not turn', async 
   await expect(app.el('loadbar')).toBeHidden();
   await expect(button).toHaveAttribute('aria-busy', 'false');
 });
+
+test('the phone menu closes from its button, beside it, and with Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  const app = await openWebmail(page);
+  const menu = page.locator('.cm-folders');
+  const close = page.getByRole('button', { name: 'Close menu' });
+  for (const leave of [
+    () => close.click(),
+    () => page.mouse.click(350, 400),
+    () => page.keyboard.press('Escape'),
+  ]) {
+    await app.act('menu');
+    await expect(menu).toBeVisible();
+    await leave();
+    await expect(menu).toBeHidden();
+  }
+  await expect(app.el('msg')).toBeHidden(); // the tap beside the menu opened no mail
+  await page.setViewportSize({ width: 1200, height: 780 });
+  await expect(menu).toBeVisible();
+  await expect(close).toBeHidden();
+});
