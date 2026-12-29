@@ -403,3 +403,89 @@ test('the background check reloads the list only when something changed', async 
   await expect(app.items).toHaveCount(2);
   expect(lists).toBe(2);
 });
+
+test.describe('the inbox kept in this browser', () => {
+  const never = () => new Promise(() => {});
+  const kept = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('cm_inbox_')));
+
+  test('shows at once on the next visit, then updates', async ({ page }) => {
+    const app = await openWebmail(page, { keepInbox: true });
+    let release;
+    app.onInbox = () => new Promise((done) => { release = done; });
+    await app.open();
+    await expect(app.items).toContainText('Friend');
+    await expect(app.el('loadbar')).toBeVisible();
+    app.inbox.unshift(mail({ id: 'm2', subject: 'New one' }));
+    release();
+    await expect(app.items).toHaveCount(2);
+    await expect(app.el('loadbar')).toBeHidden();
+    expect(app.errors).toEqual([]);
+  });
+
+  test('is not shown to someone else', async ({ page }) => {
+    const app = await openWebmail(page, { keepInbox: true });
+    app.onInbox = never;
+    app.user = 'u2';
+    await app.open();
+    await expect(app.el('loadbar')).toBeVisible();
+    await expect(app.items).toHaveCount(0);
+
+  });
+
+  test('is not kept where the page did not ask for it, as in the admin panel', async ({ page }) => {
+    const app = await openWebmail(page);
+    await expect(app.items).toHaveCount(1);
+    expect(await kept(page)).toEqual([]);
+  });
+
+  test('is not kept for someone who did not tick "Keep me signed in"', async ({ page, context }) => {
+    await context.addCookies([{ name: 'cn_session_only', value: '1', url: 'https://mail.test/' }]);
+    const app = await openWebmail(page, { keepInbox: true });
+    await expect(app.items).toHaveCount(1);
+    expect(await kept(page)).toEqual([]);
+  });
+
+  test('goes when the server refuses the mailbox', async ({ page }) => {
+    const app = await openWebmail(page, { keepInbox: true });
+    expect(await kept(page)).toEqual(['cm_inbox_u1']);
+    app.inboxRefused = 403;
+    await app.open();
+    await expect(app.el('items')).toContainText('No mailbox assigned');
+    await expect(app.items).toHaveCount(0);
+    expect(await kept(page)).toEqual([]);
+  });
+
+  test('deleted mail does not come back from an answer that was on its way', async ({ page }) => {
+    const app = await openWebmail(page, { keepInbox: true, inbox: [mail(), mail({ id: 'm2', subject: 'Second' })] });
+    let release;
+    app.onInbox = () => new Promise((done) => { release = done; });
+    await app.open();
+    await page.locator('[data-chk-id="m1"]').click();
+    await app.act('bulk-delete');
+    await expect(app.items).toHaveCount(1);
+    const answer = page.waitForResponse('**/api/inbox**');
+    release();
+    await answer;
+    await expect(app.el('loadbar')).toBeHidden();
+    await expect(app.items).toHaveCount(1);
+    app.onInbox = never;
+    await app.open();
+    await expect(app.items).toHaveCount(1);
+    await expect(app.items).toContainText('Second');
+  });
+});
+
+test('refreshing keeps the mail on screen, and the button does not turn', async ({ page }) => {
+  const app = await openWebmail(page);
+  let release;
+  app.onInbox = () => new Promise((done) => { release = done; });
+  await app.act('refresh');
+  await expect(app.el('loadbar')).toBeVisible();
+  await expect(app.items).toHaveCount(1);
+  const button = page.locator('[data-act="refresh"]');
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+  expect(await button.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  release();
+  await expect(app.el('loadbar')).toBeHidden();
+  await expect(button).toHaveAttribute('aria-busy', 'false');
+});

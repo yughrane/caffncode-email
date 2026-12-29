@@ -56,8 +56,6 @@
   .cm-btn.cm-mark-all{padding:3px 6px;font-size:0.75rem;white-space:nowrap;margin-left:auto;display:inline-flex;align-items:center;gap:3px;box-shadow:1px 1px 0 var(--cm-latte);flex-shrink:0}
   .cm-icon-btn{background:transparent;border:2px solid var(--cm-espresso);width:28px;height:28px;cursor:pointer;font-size:0.88rem;
       display:inline-flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--cm-latte);transition:all .12s;color:var(--cm-espresso);flex-shrink:0}
-  .cm-icon-btn.spin{animation:cmspin .8s linear infinite}
-  @keyframes cmspin{to{transform:rotate(360deg)}}
 
   /* Search + Filter Bar */
   .cm-search-bar{padding:.55rem .8rem;border-bottom:1.5px solid var(--cm-espresso);background:var(--cm-cream);display:flex;flex-direction:column;gap:6px}
@@ -329,6 +327,17 @@
   .cm-link-btn{color:var(--cm-mocha);text-decoration:underline}
   .cm-toast{box-shadow:none}
 
+  /* Loading: the refresh button stays pressed in, and blocks run along the bottom of the list's title bar */
+  .cm-icon-btn[aria-busy="true"]{box-shadow:var(--cm-sunken);color:var(--cm-mocha)}
+  .cm-list-head{position:relative}
+  .cm-loadbar{position:absolute;left:0;right:0;bottom:-1px;height:5px;overflow:hidden;background:var(--cm-latte);pointer-events:none}
+  .cm-loadbar[hidden]{display:none}
+  .cm-loadbar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:30%;
+      background:repeating-linear-gradient(90deg,var(--cm-mocha) 0,var(--cm-mocha) 8px,transparent 8px,transparent 10px);
+      animation:cmload 1.3s linear infinite}
+  @keyframes cmload{from{transform:translateX(-100%)}to{transform:translateX(334%)}}
+  @media(prefers-reduced-motion:reduce){.cm-loadbar::after{width:100%;animation:none}}
+
   @media(max-width:960px){.cm-folder{padding:11px 10px}}
   @media(max-width:660px){
     .cm{padding:0;grid-template-rows:minmax(0,1fr)}
@@ -447,9 +456,13 @@
   }
 
   // What the mail app keeps in this browser, apart from the signature, which is stored nowhere else.
-  const PRIVATE_KEY = /^cm_(drafts|read|star)_/;
+  const PRIVATE_KEY = /^cm_(drafts|read|star|inbox)_/;
   function clearLocal() {
     try { Object.keys(localStorage).filter((k) => PRIVATE_KEY.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
+  }
+  // The kept inbox goes whenever the session ends. Drafts stay, because they exist nowhere else.
+  function forgetInbox() {
+    try { Object.keys(localStorage).filter((k) => k.startsWith('cm_inbox_')).forEach((k) => localStorage.removeItem(k)); } catch {}
   }
   // Ask before signing out, because drafts exist only in this browser. True means carry on.
   function confirmSignOut() {
@@ -514,6 +527,8 @@
       opened: new Map(), // messages read since the page opened, so they show at once the next time
       listReady: false, // st.msgs is the complete answer for st.folder
       folderCache: new Map(), // the last list of each folder, shown while the new one loads
+      inboxKey: '', // where this person's inbox is kept in the browser, or empty to keep nothing
+      removed: new Map(), // when mail left the list, so an answer asked for before that can't bring it back
       threadMsgs: [],
       mailbox: '',
       displayName: '',
@@ -546,6 +561,23 @@
         st.drafts = JSON.parse(localStorage.getItem('cm_drafts_' + storageSuffix()) || '[]');
       } catch { st.drafts = []; }
       updateDraftBadge();
+    }
+    // The first page of the inbox stays in this browser, so the next visit starts with it instead of a wait.
+    // Only for the webmail, and never for someone who did not tick "Keep me signed in".
+    async function openKeptInbox() {
+      if (!opts.keepInbox || /(^|;\s*)cn_session_only=/.test(document.cookie)) return null;
+      try {
+        const part = (await getToken()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const { sub } = JSON.parse(atob(part));
+        if (!sub) return null;
+        st.inboxKey = 'cm_inbox_' + sub;
+        const msgs = JSON.parse(localStorage.getItem(st.inboxKey) || 'null');
+        return Array.isArray(msgs) && msgs.length ? msgs : null;
+      } catch { return null; }
+    }
+    function keepInbox() {
+      if (!st.inboxKey || st.folder !== 'INBOX' || st.filter === 'unread' || !st.listReady) return;
+      try { localStorage.setItem(st.inboxKey, JSON.stringify(st.msgs.slice(0, 20))); } catch {}
     }
     function saveReadIds() {
       try { localStorage.setItem('cm_read_' + storageSuffix(), JSON.stringify([...st.readIds].slice(-500))); } catch {}
@@ -599,6 +631,7 @@
             <button class="cm-btn cm-mark-all" data-act="mark-all-read" title="Mark all messages in this folder as read">Read all</button>
             <button class="cm-icon-btn" data-act="compose-mini" title="Compose (c)">${icon('draft')}</button>
             <button class="cm-icon-btn" data-act="refresh" title="Refresh">↻</button>
+            <div class="cm-loadbar" data-el="loadbar" role="progressbar" aria-label="Loading mail" hidden></div>
           </div>
 
           <div class="cm-search-bar">
@@ -1085,13 +1118,18 @@
       return list;
     }
 
+    function setLoading(on) {
+      $('loadbar').hidden = !on;
+      root.querySelector('[data-act="refresh"]').setAttribute('aria-busy', String(on));
+    }
+
     // Returns false when the server could not be read.
     async function loadMessages(append = false, silent = false) {
       if (!append) { st.listId += 1; st.listReady = false; }
       const listId = st.listId;
       if (!append && !silent) { st.hasMore = false; st.pageToken = ''; }
-      const btn = root.querySelector('[data-act="refresh"]');
-      if (!silent) btn.classList.add('spin');
+      const startedAt = performance.now();
+      if (!silent) setLoading(true);
       if (!append && !silent) $('items').innerHTML = '<div class="cm-state">Brewing your inbox…</div>';
       try {
         let q = `/api/inbox?folder=${encodeURIComponent(st.folder)}&page_size=20`;
@@ -1099,7 +1137,7 @@
         if (append && st.pageToken) q += `&page_token=${encodeURIComponent(st.pageToken)}`;
         const data = await api(q);
         if (listId !== st.listId) return true;
-        const incoming = applyLocalMarks(data.messages || []);
+        const incoming = applyLocalMarks((data.messages || []).filter((m) => !(st.removed.get(m.id) >= startedAt)));
         harvestContactsFromMessages(incoming);
         if (append) {
           const have = new Set(st.msgs.map((m) => m.id));
@@ -1111,14 +1149,24 @@
         st.hasMore = !!data.hasMore;
         st.pageToken = data.pageToken || '';
         renderList();
+        keepInbox();
         if (!append) searchOlder();
         return true;
       } catch (err) {
-        if (!silent && listId === st.listId) {
+        const refused = err.status === 401 || err.status === 403;
+        if (refused) forgetInbox();
+        if (refused && !append && listId === st.listId) {
+          // Mail this person may no longer open must not stay on screen
+          st.msgs = [];
+          st.hasMore = false;
+          showEmpty();
+        }
+        if ((!silent || refused) && listId === st.listId) {
           $('items').innerHTML = `<div class="cm-state err">${err.status === 403 ? '' : '⚠ '}${esc(err.message)}</div>`;
         }
+        if (refused) return true;
       } finally {
-        btn.classList.remove('spin');
+        if (listId === st.listId) setLoading(false);
       }
       return false;
     }
@@ -1296,6 +1344,7 @@
       if (cached) cached.unread = false;
       st.readIds.add(id);
       saveReadIds();
+      keepInbox();
 
       if (wasUnread) {
         const b = root.querySelector(`[data-badge="${st.folder}"]`);
@@ -1927,12 +1976,14 @@
 
       if (removeFromCurrentFolder) {
         st.msgs = st.msgs.filter((m) => !idSet.has(m.id));
+        ids.forEach((id) => st.removed.set(id, performance.now()));
         ids.forEach((id) => st.selected.delete(id));
         if (st.current && idSet.has(st.current.id)) showEmpty();
       }
 
       st.folderCache.clear(); // the change can move mail into or out of the other folders
       renderList();
+      keepInbox();
       syncReadingActionButtons();
       if (toastLabel) toast(toastLabel);
 
@@ -1944,6 +1995,7 @@
         loadFolders();
       } catch (err) {
         // Put the list back to what the server has
+        ids.forEach((id) => st.removed.delete(id));
         st.readIds = before.readIds;
         st.starredIds = before.starredIds;
         saveReadIds();
@@ -2090,10 +2142,18 @@
       st.hasMore = false; // "Load more" waits for the new list
       renderList();
       const mine = st.listId + 1;
+      setLoading(true);
       if (await loadMessages(false, true) || mine !== st.listId) return;
       Object.assign(st, { hasMore, pageToken });
       renderList();
       toast('⚠ Could not refresh this folder');
+    }
+
+    // The mail on screen stays there until the new list arrives
+    function refreshList() {
+      loadFolders();
+      if (st.msgs.length) showKeptList({ msgs: st.msgs, hasMore: st.hasMore, pageToken: st.pageToken });
+      else loadMessages();
     }
 
     let searchTimer;
@@ -2257,7 +2317,7 @@
         case 'show-cc': $('wrap-cc').hidden = false; $('in-cc').focus(); break;
         case 'show-bcc': $('wrap-bcc').hidden = false; $('in-bcc').focus(); break;
         case 'attach-file': $('c-file').click(); break;
-        case 'refresh': loadFolders(); loadMessages(); break;
+        case 'refresh': refreshList(); break;
         case 'mark-all-read': markAllAsRead(); break;
         case 'toggle-read': toggleReadCurrent(); break;
         case 'star-current': if (st.current) toggleStarById(st.current.id); break;
@@ -2412,10 +2472,18 @@
 
     // ── Boot ──
     loadFolders().then((ok) => { if (ok) loadContacts(); });
-    loadMessages();
+    if (opts.keepInbox) {
+      openKeptInbox().then((msgs) => {
+        if (st.listId) return; // another folder was opened, or the page is gone
+        if (msgs) showKeptList({ msgs, hasMore: false, pageToken: '' });
+        else loadMessages();
+      });
+    } else {
+      loadMessages();
+    }
 
     return {
-      refresh() { loadFolders(); loadMessages(); },
+      refresh: refreshList,
       checkMail: () => checkMail(true),
       open: openMessage,
       compose: openCompose,
@@ -2423,6 +2491,7 @@
         // Stop a running search, which would draw into a page that is gone
         clearTimeout(searchTimer);
         st.search = '';
+        st.inboxKey = '';
         st.listId += 1;
         clearInterval(pollId);
         clearInterval(st.undoCountdown);
@@ -2434,5 +2503,5 @@
     };
   }
 
-  window.CaffnMail = { mount, clearLocal, confirmSignOut };
+  window.CaffnMail = { mount, clearLocal, forgetInbox, confirmSignOut };
 })();

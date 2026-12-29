@@ -11,10 +11,10 @@ export const mail = (over = {}) => ({
   to: [{ email: ME }], cc: [], date: 1, unread: true, html: '<p>Hi</p>', plainText: 'Hi', attachments: [], ...over,
 });
 
-export async function openWebmail(page, { inbox = [mail()], sentFolder = [], signature } = {}) {
+export async function openWebmail(page, { inbox = [mail()], sentFolder = [], signature, keepInbox = false } = {}) {
   const app = {
     inbox, sentFolder, sent: [], actions: [], outside: [], errors: [],
-    sendError: null, actionError: null, onMessage: null, older: [], pagesRead: 0,
+    sendError: null, actionError: null, onMessage: null, inboxRefused: 0, user: 'u1', older: [], pagesRead: 0,
   };
   page.on('pageerror', (e) => app.errors.push(e.message));
 
@@ -41,6 +41,7 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
       case '/api/contacts': return reply({ contacts: [] });
       case '/api/inbox': {
         await app.onInbox?.(url.searchParams.get('folder'));
+        if (app.inboxRefused) return refuse(app.inboxRefused, 'No mailbox assigned');
         // Each entry of app.older is one more page of the inbox
         const next = Number(url.searchParams.get('page_token') || 0);
         const paging = { hasMore: next < app.older.length, pageToken: String(next + 1) };
@@ -74,11 +75,16 @@ export async function openWebmail(page, { inbox = [mail()], sentFolder = [], sig
   app.folder = (name) => page.locator(`[data-folder="${name}"]`).first().click();
   app.items = page.locator('.cm-item');
   app.drafts = () => page.evaluate((me) => JSON.parse(localStorage.getItem(`cm_drafts_${me}`) || '[]'), ME);
-  app.start = async () => {
+  // Opens the page without waiting for the mail
+  app.open = async () => {
     await page.goto('https://mail.test/');
-    await page.evaluate(() => {
-      window.app = CaffnMail.mount(document.getElementById('root'), { getToken: async () => 't' });
-    });
+    await page.evaluate(([keep, sub]) => {
+      const token = `h.${btoa(JSON.stringify({ sub }))}.s`;
+      window.app = CaffnMail.mount(document.getElementById('root'), { getToken: async () => token, keepInbox: keep });
+    }, [keepInbox, app.user]);
+  };
+  app.start = async () => {
+    await app.open();
     await expect(app.items).toHaveCount(app.inbox.length);
   };
   app.compose = async (subject) => {
