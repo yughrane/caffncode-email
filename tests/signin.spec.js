@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -150,6 +152,25 @@ test('the privacy notice is linked at sign-in and inside, and notifications say 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('locked screen');
   await expect(dialog.getByRole('link', { name: 'How we use your data' })).toHaveAttribute('href', notice);
+});
+
+test('a task reminder opens the admin panel, and a mail notification still opens its mail', async () => {
+  const on = {};
+  const shown = [];
+  const opened = [];
+  const self = {
+    addEventListener: (name, listener) => { on[name] = listener; },
+    registration: { showNotification: async (title, options) => { shown.push({ title, ...options }); }, getNotifications: async () => shown },
+    navigator: {},
+    clients: { matchAll: async () => [], openWindow: async (url) => { opened.push(url); } },
+  };
+  vm.runInNewContext(fs.readFileSync(`${root}sw.js`, 'utf8'), { self });
+  const run = async (name, event) => { let work; on[name]({ ...event, waitUntil: (promise) => { work = promise; } }); await work; };
+  const url = 'https://admin.caffncode.com/#tasks';
+  for (const data of [{ title: 'A task is due today', tag: 'tasks', url }, { id: 'm1', title: 'Friend' }]) await run('push', { data: { json: () => data } });
+  expect(shown.map((n) => n.tag)).toEqual(['tasks', 'm1']);
+  for (const { data } of shown) await run('notificationclick', { notification: { data, close() {} } });
+  expect(opened).toEqual([url, '/?mail=m1']);
 });
 
 test('an open page moves to a new version when you come back to it, but not while you write', async ({ page }) => {
