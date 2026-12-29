@@ -118,8 +118,8 @@
     if (Notification.permission === 'denied') {
       return [text('Notifications are blocked. Allow them for email.caffncode.com in your browser’s or phone’s notification settings, then open this again.')];
     }
-    return [text('Get told about new mail on this device, even when the webmail is closed.'),
-      text('Notifications show who wrote and the subject, and can appear on your locked screen. You can turn them off here at any time.'),
+    return [text('Get told about new mail and due tasks on this device, even when the webmail is closed.'),
+      text('Notifications show who wrote and the subject, or the task’s title, and can appear on your locked screen. You can turn them off here at any time.'),
       button('Turn on', doing(turnOn))];
   }
 

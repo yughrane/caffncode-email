@@ -1,4 +1,4 @@
-// Shows notifications while the webmail is closed. It stores nothing, so the site itself is never out of date.
+// Shows notifications about new mail and due tasks while the webmail is closed. It stores nothing, so the site itself is never out of date.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     // Lark can report the same mail twice. The tag makes the second one replace the first.
     await self.registration.showNotification(mail.title || 'New mail', {
-      body: mail.body || '', tag: mail.id || 'caffncode', icon: '/icons/icon-192.png', data: { id: mail.id || '' },
+      body: mail.body || '', tag: mail.tag || mail.id || 'caffncode', icon: '/icons/icon-192.png', data: { id: mail.id || '', url: mail.url || '' },
     });
     const waiting = await self.registration.getNotifications();
     await self.navigator.setAppBadge?.(waiting.length).catch(() => {});
@@ -20,8 +20,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const { id } = event.notification.data || {};
+  const { id, url } = event.notification.data || {};
   event.waitUntil((async () => {
+    if (url) return self.clients.openWindow(url); // a task reminder opens the admin panel
     const page = (await openPages())[0];
     if (!page) return self.clients.openWindow(id ? `/?mail=${encodeURIComponent(id)}` : '/');
     await page.focus();
