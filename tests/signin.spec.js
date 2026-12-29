@@ -202,3 +202,61 @@ test('an open page moves to a new version when you come back to it, but not whil
   await comeBack();
   expect(loads).toBe(before + 1);
 });
+
+test.describe('the reminder that notifications are off', () => {
+  const here = (over = {}) => ({ my_devices: [{ id: 'a', user_agent: '', last_used_at: '2027-01-01T00:00:00Z', notifications: false, this_device: true, ...over }] });
+  // Chromium without a screen reports notifications as blocked
+  const allowAsking = (page) => page.addInitScript(() => {
+    let answer = 'default';
+    Object.defineProperty(Notification, 'permission', { get: () => answer });
+    Notification.requestPermission = async () => { answer = 'granted'; return answer; };
+    const subscription = { toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'p', auth: 'a' } }) };
+    const registration = { pushManager: { getSubscription: async () => subscription } };
+    Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => registration, ready: Promise.resolve(registration), getRegistration: async () => registration, addEventListener() {} } });
+  });
+
+  test('turns them on with one tap', async ({ page }) => {
+    await allowAsking(page);
+    await openPage(page, { expiresIn: 4000, rpc: here() });
+    const bar = page.locator('#push-off');
+    await expect(bar).toContainText('Notifications are off on this device');
+    await bar.getByRole('button', { name: 'Turn on' }).click();
+    await expect(bar).toBeHidden();
+    expect((await page.evaluate(() => window.asked)).map(([name]) => name)).toContain('turn_on_notifications');
+  });
+
+  test('stays away after "Not now" until the next sign-in', async ({ page }) => {
+    await allowAsking(page);
+    await openPage(page, { expiresIn: 4000, rpc: here() });
+    const bar = page.locator('#push-off');
+    await bar.getByRole('button', { name: 'Not now' }).click();
+    await expect(bar).toBeHidden();
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => window.asked.length)).toBeGreaterThan(0);
+    await expect(bar).toBeHidden();
+    await page.evaluate(() => localStorage.setItem('cn_push_reminded', 'an older sign-in'));
+    await page.reload();
+    await expect(bar).toBeVisible();
+  });
+
+  test('does not show when they are on', async ({ page }) => {
+    await allowAsking(page);
+    await openPage(page, { expiresIn: 4000, rpc: here({ notifications: true }) });
+    await expect.poll(() => page.evaluate(() => window.asked.length)).toBeGreaterThan(0);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#push-off')).toBeHidden();
+  });
+
+  test('sends an iPhone tab to the Home Screen, and leaves room for the mail', async ({ browser }) => {
+    const page = await browser.newPage({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)', viewport: { width: 390, height: 800 } });
+    await openPage(page, { expiresIn: 4000, rpc: here() });
+    const bar = page.locator('#push-off');
+    await expect(bar).toContainText('Home Screen');
+    const [top, mail] = [await bar.boundingBox(), await page.locator('#mail-root').boundingBox()];
+    expect(top.y + top.height).toBeLessThanOrEqual(mail.y);
+    expect(mail.y + mail.height).toBeLessThanOrEqual(800);
+    await bar.getByRole('button', { name: 'Show me how' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Add to Home Screen');
+    await page.close();
+  });
+});

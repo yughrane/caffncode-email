@@ -3,12 +3,14 @@
   'use strict';
   const PUSH_API = 'https://admin.caffncode.com/api/push';
   const PUSH_ON = 'cn_push_on'; // holds the id of the person who turned notifications on in this browser
+  const REMINDED = 'cn_push_reminded'; // the sign-in on this device that was told and said "Not now"
   const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const isIos = () => /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
   let ctx = null; // { sb, getToken, userId, app }
   let info = null; // what the push API says
+  let thisDevice = ''; // the id of this sign-in in the list of devices
   let dialog = null;
 
   const el = (tag, props = {}, ...children) => {
@@ -56,13 +58,51 @@
     // Safari shows its question only when this is the first thing the click does
     const answer = await Notification.requestPermission();
     if (answer !== 'granted') return;
+    info ||= await pushApi();
     await subscribe();
   }
 
   async function turnOff() {
     localStorage.removeItem(PUSH_ON);
+    stopReminding(); // they chose this
     await (await currentSubscription())?.unsubscribe();
     await rpc('turn_off_notifications');
+  }
+
+  // ── Reminder above the mail ──
+  // Notifications belong to a sign-in, so they can end without anyone noticing. "Not now" lasts until the next sign-in.
+  function stopReminding() {
+    try { localStorage.setItem(REMINDED, thisDevice); } catch {}
+    document.getElementById('push-off').hidden = true;
+  }
+
+  function remind(device, isOn) {
+    const bar = document.getElementById('push-off');
+    thisDevice = device?.id || '';
+    bar.hidden = true;
+    if (!device || isOn || localStorage.getItem(REMINDED) === device.id) return;
+    const needsHomeScreen = isIos() && !isInstalled();
+    if (!needsHomeScreen && !canPush()) return; // nothing they can do here
+    const text = el('p', { role: 'status', textContent: needsHomeScreen
+      ? 'Notifications don’t work in this tab. Open CaffnCode Mail from your Home Screen to get them.'
+      : 'Notifications are off on this device.' });
+    const small = (label, onclick) => el('button', { type: 'button', className: 'btn-logout', textContent: label, onclick });
+    const canAsk = !needsHomeScreen && Notification.permission !== 'denied';
+    bar.replaceChildren(text,
+      canAsk ? small('Turn on', async (event) => {
+        const source = event.currentTarget;
+        source.disabled = true;
+        try {
+          await turnOn();
+          if (Notification.permission === 'granted') bar.hidden = true;
+          else text.textContent = 'Notifications were not allowed on this device.';
+        } catch (err) {
+          text.textContent = `Could not turn notifications on: ${err.message}`;
+        }
+        source.disabled = false;
+      }) : small('Show me how', () => open()),
+      small('Not now', stopReminding));
+    bar.hidden = false;
   }
 
   // ── Dialog ──
@@ -162,6 +202,7 @@
     info = push;
     const here = devices?.find((d) => d.this_device);
     const isOn = !!here?.notifications && !!(await currentSubscription());
+    if (devices) remind(here, isOn);
     const fill = (name, nodes) => dialog.querySelector(`[data-part="${name}"]`).replaceChildren(...nodes);
     fill('push', info ? notificationPart(isOn) : [el('p', { textContent: 'Could not load this just now. Close this window and try again.' })]);
     fill('lark', larkPart());
@@ -231,6 +272,10 @@
         await subscribe();
       } catch (err) { console.warn('Could not renew notifications:', err.message); }
     }
+    try {
+      const device = (await rpc('my_devices'))?.find((d) => d.this_device);
+      remind(device, !!device?.notifications && !!(await currentSubscription()));
+    } catch (err) { console.warn('Could not check notifications:', err.message); }
   }
 
   // Before signing out, so that the next person on this browser gets none of this person's mail
